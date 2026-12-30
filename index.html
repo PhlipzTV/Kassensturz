@@ -39,6 +39,10 @@ nav a[aria-current]{background:var(--ink);color:var(--bg)}
 #txlist .sug{grid-column:1/-1;display:flex;align-items:center;gap:7px}#txlist .sug::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .conn{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
 #i-ex li{display:flex;justify-content:space-between;gap:14px;padding-block:8px;overflow-wrap:anywhere}#i-ex b{white-space:nowrap;flex:none}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;list-style:none;border-radius:12px}summary::-webkit-details-marker{display:none}
+summary::after{content:'';width:9px;height:9px;flex:none;margin-right:4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(-135deg)}
+#fixbox{border-top:1px solid var(--line);padding-top:6px}#inc:empty+#fixbox{border:0;padding:0}#fixlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-block:8px;overflow-wrap:anywhere}#fixlist small{color:var(--mute);font-size:14px;grid-column:1/-1}
+.inc .when{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}.inc .link{background:none;padding:6px 0;color:var(--link)}
 /* Karten */
 main{padding-bottom:110px;display:grid;gap:16px}
 .card{background:var(--card);border-radius:20px;padding:22px;display:grid;gap:16px;align-content:start}
@@ -113,7 +117,7 @@ dialog form{display:grid;gap:16px}
   <div id="v-monat" class="col" hidden>
     <section class="card hero"><div class="big"><div><span id="hl" class="mute"></span><strong id="hv" class="num"></strong></div><span id="hs"></span></div>
       <div id="meter" class="meter" aria-hidden="true"></div><div id="parts" class="parts"></div></section>
-    <section id="txcard" class="card" hidden><h2 id="txh"></h2><ul id="txlist" class="list"></ul><button id="txmore" hidden>Alle anzeigen</button></section>
+    <section id="txcard" class="card" hidden><h2 id="txh"></h2><ul id="txlist" class="list"></ul><button id="txmore" hidden>Alle anzeigen</button><button id="txbulk" class="main" hidden></button></section>
     <div id="nudge" class="note" hidden></div>
     <div class="cols">
       <div class="col">
@@ -128,15 +132,16 @@ dialog form{display:grid;gap:16px}
             </div>
             <datalist id="names"></datalist>
             <div id="cats" class="chips" role="group" aria-label="Kategorie"></div>
+            <details id="more"><summary id="moresum"></summary><div class="col">
             <div id="typ" class="seg" role="group" aria-label="Art"></div>
-            <label><span id="dlabel" style="font-size:14px;font-weight:600;color:var(--mute)"></span><input id="date" type="date"></label>
+            <label><span id="dlabel" style="font-size:14px;font-weight:600;color:var(--mute)"></span><input id="date" type="date"></label></div></details>
             <button class="main">Speichern</button>
           </form>
           <button id="imp" type="button">Umsätze aus Bankdatei holen</button>
         </section>
       </div>
       <div class="col">
-        <section class="card"><h2>Einnahmen</h2><div id="inc" class="col"></div></section>
+        <section class="card"><h2>Fix jeden Monat</h2><div id="inc" class="col"></div><details id="fixbox"><summary id="fixsum"></summary><ul id="fixlist" class="list"></ul></details></section>
         <section class="card"><h2>Buchungen</h2>
           <div id="filter" class="chips" role="group" aria-label="Buchungen filtern"></div>
           <input id="search" type="search" placeholder="Suchen" aria-label="Buchungen durchsuchen">
@@ -447,6 +452,7 @@ function txCard(){
   if(!store.me){T=who==='all'?[]:impRows(who);findDup()}
   const on=who===txMe()&&who!=='all'&&T.length>0;$('imp').hidden=!!store.me;$('txcard').hidden=!on;if(!on)return;
   $('txh').textContent=T.length===1?'1 Umsatz zu bestätigen':T.length+' Umsätze zu bestätigen';$('txmore').hidden=txAll||T.length<=5;
+  const nb=T.filter(t=>t.currency===S.cur).length;$('txbulk').hidden=!$('txmore').hidden||nb<2;$('txbulk').disabled=!!bulk;$('txbulk').textContent=bulk||'Passt alles ('+nb+')';
   $('txlist').innerHTML=(txAll?T:T.slice(0,5)).map(t=>{const s=suggest(t),fx=t.currency!==S.cur;
     return'<li><span>'+esc(t.name||t.info||'Umsatz')+'</span><b class="num">'+esc(cash(t))+'</b><small class="sug" style="--c:'+(s.e.k==='in'?TC.in:TC[s.e.w])+'">'+esc(fmt(t.date,{day:'numeric',month:'long'})+': '+s.text)+'</small>'
       +'<div class="chips" data-id="'+esc(t.id)+'">'+(fx?'':'<button class="main" data-x="'+(s.fix?'skip':'ok')+'">'+(s.fix?'Abhaken':'Passt')+'</button>')+'<button data-x="edit">'+(s.fix?'Trotzdem buchen':'Ändern')+'</button>'+(s.fix?'':'<button data-x="skip">Ignorieren</button>')+'</div></li>'}).join('');
@@ -455,6 +461,20 @@ async function txDo(t,what,e){
   if(e&&allC.some(c=>own(c)===e.who&&c.from<=(e.p||e.d)&&(e.p||e.d)<=c.to)){toast(LOCK);return false}
   try{await act(t,what,e)}catch(x){toast(x.status?x.message:'Nicht gespeichert. Prüfe deine Verbindung.');if(x.status===409)store.txs().catch(()=>{});return false}
   toast(what==='skip'?'Erledigt, nicht gebucht':e.n+' '+money(e.cents)+' bestätigt','Rückgängig',()=>act(t,'undo').catch(()=>toast('Das hat nicht geklappt.')));return true;
+}
+/* Alle sichtbaren Vorschläge nacheinander übernehmen. Jede Zeile wird erst dran neu geprüft, weil die davor sie ändern kann. */
+let bulk='';
+async function txBulk(){
+  const w=who,ids=T.filter(t=>t.currency===S.cur).map(t=>t.id),done=[];let fail='';
+  for(const id of ids){
+    if(who!==w)break;const t=T.find(x=>x.id===id);if(!t)continue;
+    bulk=(done.length+1)+' von '+ids.length+' …';txCard();const s=suggest(t),e=s.e;
+    if(!s.fix&&allC.some(c=>own(c)===e.who&&c.from<=eff(e)&&eff(e)<=c.to)){fail='Einige Umsätze liegen in einem abgeschlossenen Monat.';continue}
+    try{await act(t,s.fix?'skip':'confirm',s.fix?undefined:e);done.push(t)}catch{fail='Nicht alles gespeichert. Prüfe deine Verbindung.';break}
+  }
+  bulk='';txCard();
+  if(fail||!done.length)return toast(fail||'Nichts übernommen');
+  toast(done.length+' Umsätze übernommen','Rückgängig',async()=>{try{for(const t of done)await act(t,'undo')}catch{toast('Das hat nicht ganz geklappt.')}});
 }
 function txOpen(t){
   const{e}=suggest(t);txNow=t;$('t-info').textContent=[t.bank,cash(t),t.name,t.info].filter(Boolean).join(' · ');
@@ -522,11 +542,12 @@ let bankFile=null;
 function impOpen(){bankFile=null;$('i-file').value='';$('i-res').hidden=$('i-err').hidden=true;$('i-help').hidden=false;$('i-go').disabled=true;$('i-go').textContent='Übernehmen';$('i-h').textContent='Umsätze von '+G.names[who]+' holen';$('idlg').showModal()}
 const impNew=()=>{const known=new Set(imp.flatMap(d=>d.tx.map(x=>x.id)));return bankFile.tx.filter(t=>!known.has(t.id))};
 function impShow(){
-  const all=impNew(),f=$('i-from').value,open=all.filter(t=>t.date>=f&&!lockOf(t.date)),lock=all.filter(t=>t.date>=f&&lockOf(t.date)).length,old=bankFile.tx.length-all.length,ds=bankFile.tx.map(t=>t.date).sort();
-  const n=open.length,s=(n===1?'1 neuer Umsatz':n+' neue Umsätze')+'. Die Datei reicht vom '+fmt(ds[0],{day:'numeric',month:'long',year:'numeric'})+' bis '+fmt(ds.at(-1),{day:'numeric',month:'long',year:'numeric'})+'.';
+  const all=impNew(),f=$('i-from').value,fresh=all.filter(t=>t.date>=f&&!lockOf(t.date)),fix=fixOf(fresh),open=fresh.filter(t=>!fix.has(t.id)),lock=all.filter(t=>t.date>=f&&lockOf(t.date)).length,old=bankFile.tx.length-all.length,ds=bankFile.tx.map(t=>t.date).sort();
+  const n=open.length,s=(n===1?'1 neuer Umsatz':n+' neue Umsätze')+'. Die Datei reicht vom '+fmt(ds[0],{day:'numeric',month:'long',year:'numeric'})+' bis '+fmt(ds.at(-1),{day:'numeric',month:'long',year:'numeric'})+'.'+(fix.size?' Fixkosten erkannt und schon eingerechnet: '+[...fix.values()].map(x=>x.name).join(', ')+'.':'');
   $('i-sum').textContent=s+(old?' '+old+' davon '+(old===1?'war':'waren')+' schon da.':'')+(lock?' '+(lock===1?'1 liegt':lock+' liegen')+' in abgeschlossenen Monaten und '+(lock===1?'bleibt':'bleiben')+' draußen.':'')+(bankFile.wait?' '+bankFile.wait+(bankFile.wait===1?' ist':' sind')+' noch nicht gebucht, hol '+(bankFile.wait===1?'ihn':'sie')+' später.':'');
   $('i-ex').innerHTML=open.slice(0,3).map(t=>'<li><span>'+esc(fmt(t.date)+' '+(t.name||t.info||'Umsatz'))+'</span><b class="num">'+esc(cash(t))+'</b></li>').join('');
-  $('i-go').disabled=!n||n>500;$('i-go').textContent=n>500?'Zu viele, wähl ein späteres Datum':n?(n===1?'1 Umsatz':n+' Umsätze')+' übernehmen':'Nichts Neues';return open;
+  $('i-go').disabled=!fresh.length||n>500;$('i-go').textContent=n>500?'Zu viele, wähl ein späteres Datum':n?(n===1?'1 Umsatz':n+' Umsätze')+' übernehmen':fix.size?'Fixkosten abhaken':'Nichts Neues';
+  return fresh.map(t=>fix.has(t.id)?{id:t.id,s:'fix',f:fix.get(t.id).id,d:t.date}:t);
 }
 async function impFile(f){
   const bad=m=>{$('i-err').textContent=m;$('i-err').hidden=false;$('i-res').hidden=true;$('i-help').hidden=false;$('i-go').disabled=true};$('i-err').hidden=true;bankFile=null;
@@ -560,19 +581,40 @@ function month(p,r){
   $('names').innerHTML=[...new Set(E.filter(e=>!e.src).map(e=>e.n).filter(Boolean))].slice(0,40).map(n=>'<option value="'+esc(n)+'">').join('');
   /* Einnahmen */
   const es=inP(p),got=es.filter(e=>e.k==='in');
-  $('inc').innerHTML=(r.closed?[]:pending(p)).map(i=>'<div class="inc"><div>'+esc(i.name||'Einnahme')+' <b class="num">'+esc(money(i.cents))+'</b><small>Noch nicht bestätigt'+(all?', '+esc(G.names[P.a.income.some(x=>x.id===i.id)?'a':'b']):'')+'</small></div>'+(all?'':'<button class="main" data-i="'+esc(i.id)+'">Ist da</button>')+'</div>').join('')
+  $('inc').innerHTML=(r.closed?[]:pending(p)).map(i=>'<div class="inc"><div>'+esc(i.name||'Einnahme')+' <b class="num">'+esc(money(i.cents))+'</b>'+(all?'<small>Noch nicht bestätigt, '+esc(G.names[P.a.income.some(x=>x.id===i.id)?'a':'b'])+'</small></div>':'</div><button class="link" data-i="'+esc(i.id)+'">Anderer Betrag</button><form class="when" data-got="'+esc(i.id)+'"><input type="date" required aria-label="'+esc((i.name||'Einnahme')+' gekommen am')+'" value="'+(incD[i.id+p.from]??incDay(i,p))+'"><button class="main">Ist da</button></form>')+'</div>').join('')
     +got.map(e=>'<div class="inc"><div>'+esc(e.n||'Einnahme')+' <b class="num">'+esc(money(e.cents))+'</b><small class="ok">'+(all?esc(G.names[own(e)])+': gekommen am ':'Gekommen am ')+fmt(e.d,{day:'numeric',month:'long'})+'</small></div><button data-e="'+esc(e.id)+'">Ändern</button></div>').join('')
-    ||'<p class="mute">Trag Gehalt und andere feste Einnahmen unter <a href="#standards">Standards</a> ein. Hier bestätigst du dann, wann sie gekommen sind.</p>';
+    ||(r.fixed?'':'<p class="mute">Trag Gehalt, Miete und alles andere Feste einmal unter <a href="#standards">Standards</a> ein. Danach gibst du hier nur noch an, wann das Geld gekommen ist.</p>');
+  const fx=S.fixed.filter(x=>x.cents>0),fd=fixDays(p);$('fixbox').hidden=!r.fixed;
+  $('fixsum').innerHTML='<span>Fixkosten <b class="num">'+esc(money(r.fixed))+'</b><br><small class="mute">Schon abgezogen, nichts zu tun</small></span>';
+  $('fixlist').innerHTML=r.closed?'<li class="mute">Der Monat ist abgeschlossen.</li>':fx.map(x=>'<li><span>'+esc(x.name||'Fixkosten')+'</span><span class="num">'+esc(money(x.cents))+'</span>'+(fd.has(x.id)?'<small>Abgebucht am '+fmt(fd.get(x.id),{day:'numeric',month:'long'})+'</small>':'')+'</li>').join('');
   /* Buchungen */
   $('filter').innerHTML=[['all','Alle'],['need','Notwendig'],['fun','Spaß']].map(([k,n])=>'<button data-f="'+k+'" aria-pressed="'+(k===filt)+'">'+n+'</button>').join('');
   const s=$('search').value.trim().toLowerCase(),ls=es.filter(e=>(filt==='all'||typeOf(e)===filt)&&(!s||((e.n||'')+' '+e.c).toLowerCase().includes(s)));
   let day='';
   $('list').innerHTML=ls.map(e=>{const hd=e.d!==day?'<li class="day">'+(e.d===today()?'Heute':fmt(e.d,{weekday:'long',day:'numeric',month:'long'}))+'</li>':'';day=e.d;const t=typeOf(e);
     return hd+'<li><button class="it" style="--c:'+TC[t]+'" data-e="'+esc(e.id)+'"><span>'+esc(e.n||(t==='in'?'Einnahme':e.c))+'</span><span class="num">'+esc(t==='in'?signed(e.cents):money(e.cents))+'</span><small>'+by(e)+(t==='in'?'Einnahme':esc((e.n?e.c+', ':'')+TN[t]))+'</small></button></li>'}).join('')||'<li class="mute">'+(s||filt!=='all'?'Nichts gefunden.':'Noch keine Buchungen in diesem Monat.')+'</li>';
+  $('filter').hidden=$('search').hidden=es.length<8&&!s&&filt==='all';
   const pv=periodOf(shift(periodOf(today()).from,-1)),open=!lockOf(pv.from)&&inP(pv).length;
   $('nudge').hidden=all||!open||p.from===pv.from;$('nudge').innerHTML='<span>'+pname(pv)+' ist noch offen.</span><button data-go="'+pv.from+'" style="background:var(--soft)">Zum Abschluss</button>';
 }
+/* Vorschlag für das Datum: derselbe Tag wie beim letzten Mal, höchstens heute */
+const incD={};
+function incDay(i,p){
+  const T=today(),end=p.to<T?p.to:T,last=E.filter(e=>e.src===i.id&&eff(e)<p.from).sort((x,y)=>y.d.localeCompare(x.d))[0];
+  if(last){const off=span(periodOf(eff(last)).from,last.d),d=shift(p.from,off);if(d<=end)return d}
+  return p.to<T?'':T;
+}
+const fixDays=p=>new Map(imp.flatMap(d=>d.tx).filter(x=>x.s==='fix'&&x.d>=p.from&&x.d<=p.to).map(x=>[x.f,x.d]));
+/* Umsätze, die sicher Fixkosten sind: Name und Betrag stimmen, je Monat nur einmal */
+function fixOf(rows){
+  const m=new Map(),used=new Set(imp.filter(d=>own(d)===who).flatMap(d=>d.tx).filter(x=>x.s==='fix').map(x=>x.f+periodOf(x.d).from));
+  for(const t of [...rows].sort((x,y)=>x.date.localeCompare(y.date))){if(t.cents>0||t.currency!==S.cur)continue;const q=periodOf(t.date).from,low=(t.name+' '+t.info).toLowerCase();
+    const f=S.fixed.find(x=>{const n=(x.name||'').trim().toLowerCase();return x.cents===-t.cents&&n.length>2&&low.includes(n)&&!used.has(x.id+q)});if(f){used.add(f.id+q);m.set(t.id,f)}}
+  return m;
+}
+function moreSum(){const d=$('date').value;$('moresum').textContent=TN[typ]+', '+(!d||d===today()?'heute':fmt(d))}
 function drawForm(){
+  moreSum();
   $('cats').hidden=typ==='in';$('dlabel').textContent=typ==='in'?'Gekommen am':'Datum (leer = heute)';
   $('cats').innerHTML=S.cats.map(c=>'<button type="button" data-c="'+esc(c)+'" aria-pressed="'+(c===cat)+'">'+esc(c)+'</button>').join('');
   $('typ').innerHTML=Object.keys(TN).map(t=>'<button type="button" style="--c:'+TC[t]+'" data-t="'+t+'" aria-pressed="'+(t===typ)+'">'+TN[t]+'</button>').join('');
@@ -637,14 +679,15 @@ async function book(e){
 const kind=t=>t==='in'?{k:'in',w:''}:{k:'out',w:t};
 $('form').onsubmit=async ev=>{ev.preventDefault();
   const c=cents($('amount').value);if(!(c>0)){toast('Gib einen Betrag ein, zum Beispiel 4,50.');$('amount').focus();return}
-  if(typ==='in'&&!$('date').value){toast('Wann ist das Geld gekommen? Wähl das Datum.');$('date').focus();return}
+  if(typ==='in'&&!$('date').value){toast('Wann ist das Geld gekommen? Wähl das Datum.');$('more').open=true;$('date').focus();return}
   const b=ev.submitter;if(b)b.disabled=true;
   if(await book({d:$('date').value||today(),n:$('name').value.trim(),c:typ==='in'?'':cat,...kind(typ),cents:c})){for(const i of['amount','name','date'])$(i).value='';typ=catType(cat);drawForm();$('amount').focus()}
   if(b)b.disabled=false};
 $('name').onchange=()=>{const n=$('name').value.trim().toLowerCase(),m=n&&typ!=='in'&&E.find(e=>e.k!=='in'&&(e.n||'').toLowerCase()===n&&S.cats.includes(e.c));if(m){cat=m.c;typ=typeOf(m);drawForm()}};
 const press=(box,b)=>{for(const o of box.children)o.setAttribute('aria-pressed',o===b)};
-$('cats').onclick=ev=>{const b=ev.target.closest('[data-c]');if(b){cat=b.dataset.c;typ=catType(cat);press($('cats'),b);press($('typ'),$('typ').querySelector('[data-t='+typ+']'))}};
-$('typ').onclick=ev=>{const b=ev.target.closest('[data-t]');if(b){typ=b.dataset.t;press($('typ'),b);$('cats').hidden=typ==='in';$('dlabel').textContent=typ==='in'?'Gekommen am':'Datum (leer = heute)'}};
+$('cats').onclick=ev=>{const b=ev.target.closest('[data-c]');if(b){cat=b.dataset.c;typ=catType(cat);press($('cats'),b);press($('typ'),$('typ').querySelector('[data-t='+typ+']'));moreSum()}};
+$('date').onchange=moreSum;
+$('typ').onclick=ev=>{const b=ev.target.closest('[data-t]');if(b){typ=b.dataset.t;press($('typ'),b);$('cats').hidden=typ==='in';$('dlabel').textContent=typ==='in'?'Gekommen am':'Datum (leer = heute)';moreSum()}};
 $('quick').onclick=ev=>{const b=ev.target.closest('[data-q]'),q=b&&S.quick.find(x=>x.id===b.dataset.q);if(q){const c=q.cat||S.cats[0];book({d:today(),n:q.name,c,k:'out',w:q.w||catType(c),cents:q.cents})}};
 $('search').oninput=()=>month(cur(),calc(cur()));
 $('filter').onclick=ev=>{const f=ev.target.dataset.f;if(f){filt=f;render();$('filter').querySelector('[data-f='+f+']').focus()}};
@@ -683,15 +726,21 @@ $('eform').onsubmit=async ev=>{ev.preventDefault();
   if(!o)return $('dlg').close();
   const{id,...old}=o,t=$('e-typ').value;
   if(await write('put','entries',id,fix?{...old,d,cents:c}:{...old,d,cents:c,n:$('e-name').value.trim(),c:t==='in'?'':$('e-cat').value,...kind(t)}))$('dlg').close()};
-$('txmore').onclick=()=>{txAll=true;txCard()};
+$('txmore').onclick=()=>{txAll=true;txCard()};$('txbulk').onclick=()=>{if(!bulk)txBulk()};
+$('inc').addEventListener('change',ev=>{const f=ev.target.closest('[data-got]');if(f)incD[f.dataset.got+cur().from]=ev.target.value});
+$('inc').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,i=S.income.find(x=>x.id===f.dataset.got),d=f.querySelector('input').value,p=cur();if(!i||!d)return;
+  if(d>today()){toast('Das Datum liegt in der Zukunft.');return}
+  if(inP(p).some(e=>e.src===i.id))return;
+  if(d<shift(p.from,-15)||d>shift(p.to,15)){toast('Das Datum passt nicht zu diesem Monat.');return}
+  const b=f.querySelector('button');b.disabled=true;if(!await book({d,p:p.from,src:i.id,n:i.name||'Einnahme',c:'',w:'',k:'in',cents:i.cents}))b.disabled=false});
 $('txlist').onclick=async ev=>{const b=ev.target.closest('[data-x]'),t=b&&T.find(x=>x.id===b.parentNode.dataset.id);if(!t)return;
   if(b.dataset.x==='edit')return txOpen(t);b.disabled=true;if(!await(b.dataset.x==='skip'?txDo(t,'skip'):txDo(t,'confirm',suggest(t).e)))b.disabled=false};
 $('imp').onclick=()=>loaded.imports?impOpen():toast('Einen Moment, die Daten laden noch.');
 $('i-file').onchange=()=>{const f=$('i-file').files[0];if(f)impFile(f)};$('i-from').onchange=()=>{if(bankFile&&$('i-from').value)impShow()};$('i-x').onclick=()=>$('idlg').close();
 $('iform').onsubmit=async ev=>{ev.preventDefault();if(!bankFile||$('i-go').disabled)return;const a=impShow(),at=Date.now(),from=$('i-from').value;$('i-go').disabled=true;
-  if(a.length)watchEntries(a.map(t=>t.date).sort()[0]);
+  const nw=a.filter(t=>!t.s);if(nw.length)watchEntries(nw.map(t=>t.date).sort()[0]);
   for(let i=0;i<a.length;i+=100)if(!await write('put','imports',who+'_'+at+'_'+i/100,{who,at,from,tx:a.slice(i,i+100)})){$('i-go').disabled=false;return}
-  $('idlg').close();txAll=false;toast((a.length===1?'1 Umsatz wartet':a.length+' Umsätze warten')+' auf deine Bestätigung');scrollTo(0,0)};
+  $('idlg').close();txAll=false;toast(!nw.length?'Fixkosten abgehakt':(nw.length===1?'1 Umsatz wartet':nw.length+' Umsätze warten')+' auf deine Bestätigung');scrollTo(0,0)};
 $('t-typ').onchange=$('t-who').onchange=txSwap;$('t-x').onclick=()=>$('tdlg').close();
 $('tform').onsubmit=async ev=>{ev.preventDefault();
   const c=cents($('t-amount').value),d=$('t-date').value,k=$('t-typ').value,[src,p]=($('t-sl').hidden?'':$('t-src').value).split('|');

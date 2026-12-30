@@ -8,7 +8,7 @@ Die App ist eine einzige Datei: `index.html`. Sie speichert im Browser, auf clau
 
 1. Im Online-Banking die Umsätze als CSV herunterladen.
 2. In der App unter **Monat** auf **Umsätze aus Bankdatei holen** tippen und die Datei auswählen.
-3. Jeden Umsatz bestätigen, ändern oder ignorieren. Schon geholte Umsätze erscheinen nicht noch einmal.
+3. Jeden Umsatz bestätigen, ändern oder ignorieren. Mit **Passt alles** geht das in einem Schritt. Schon geholte Umsätze erscheinen nicht noch einmal, und Fixkosten mit gleichem Namen und Betrag werden von selbst abgehakt.
 
 Ein Server ist dafür nicht nötig.
 

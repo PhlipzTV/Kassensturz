@@ -34,6 +34,10 @@ nav a{display:flex;align-items:center;gap:8px;color:var(--mute);text-decoration:
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:none}
 nav a[aria-current]{background:var(--ink);color:var(--bg)}
 #who{margin-bottom:16px;background:var(--line)}
+#txlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding-block:14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#txlist li:first-child{border:0;padding-top:0}#txlist b.num{font-size:18px}#txlist .chips{grid-column:1/-1;margin-top:6px}
+#txlist .sug{grid-column:1/-1;display:flex;align-items:center;gap:7px}#txlist .sug::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.conn{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
 /* Karten */
 main{padding-bottom:110px;display:grid;gap:16px}
 .card{background:var(--card);border-radius:20px;padding:22px;display:grid;gap:16px;align-content:start}
@@ -108,6 +112,7 @@ dialog form{display:grid;gap:16px}
   <div id="v-monat" class="col" hidden>
     <section class="card hero"><div class="big"><div><span id="hl" class="mute"></span><strong id="hv" class="num"></strong></div><span id="hs"></span></div>
       <div id="meter" class="meter" aria-hidden="true"></div><div id="parts" class="parts"></div></section>
+    <section id="txcard" class="card" hidden><h2 id="txh"></h2><ul id="txlist" class="list"></ul><button id="txmore" hidden>Alle anzeigen</button></section>
     <div id="nudge" class="note" hidden></div>
     <div class="cols">
       <div class="col">
@@ -168,6 +173,15 @@ dialog form{display:grid;gap:16px}
       <section class="card solo"><h2>Fixkosten</h2><div id="l-fixed" class="col"></div></section>
     </div>
     <div class="col">
+      <section class="card" id="bankcard" hidden><h2>Bankverbindung</h2>
+        <p class="mute">Neue Umsätze werden mehrmals am Tag abgeholt und warten unter Monat auf deine Bestätigung. Die App kann nur lesen, nichts überweisen.</p>
+        <div id="conns" class="col"></div>
+        <form id="bform" class="col" hidden>
+          <div class="two"><label>Land<select id="b-land"><option value="DE">Deutschland</option><option value="AT">Österreich</option></select></label>
+          <label>Umsätze ab<input id="b-since" type="date"></label></div>
+          <label>Bank<input id="b-name" list="b-list" autocomplete="off" placeholder="Name eintippen und auswählen"></label><datalist id="b-list"></datalist>
+          <button class="main">Mit Bank verbinden</button></form>
+        <p><a href="/cdn-cgi/access/logout">Abmelden</a></p></section>
       <section class="card solo"><h2>Schnelltasten</h2><p class="mute">Kleine Ausgaben, die oft vorkommen. Ein Tipp bucht sie sofort.</p><div id="l-quick" class="col"></div></section>
       <section class="card"><h2>Kategorien</h2><p class="mute">Die Art ist nur die Vorauswahl. Du kannst sie bei jeder Buchung ändern.</p><div id="l-cats" class="col"></div></section>
     </div>
@@ -183,6 +197,16 @@ dialog form{display:grid;gap:16px}
   <p id="e-err" class="neg" role="alert" hidden></p>
   <button class="main" id="e-ok"></button>
   <div class="chips"><button type="button" id="e-quick">Als Schnelltaste</button><button type="button" id="e-del">Löschen</button><button type="button" id="e-x">Abbrechen</button></div>
+</form></dialog>
+<dialog id="tdlg" aria-labelledby="t-h"><form id="tform">
+  <h2 id="t-h">Umsatz übernehmen</h2><p id="t-info" class="mute" style="overflow-wrap:anywhere"></p>
+  <div class="two"><label>Betrag<input id="t-amount" inputmode="decimal"></label><label>Datum<input id="t-date" type="date"></label></div>
+  <label>Name<input id="t-name" maxlength="80"></label>
+  <div class="two"><label>Für<select id="t-who"></select></label><label>Art<select id="t-typ"><option value="need">Notwendig</option><option value="fun">Spaß</option><option value="in">Einnahme</option></select></label></div>
+  <label id="t-cl">Kategorie<select id="t-cat"></select></label>
+  <label id="t-sl">Zählt als<select id="t-src"></select></label>
+  <p id="t-err" class="neg" role="alert" hidden></p>
+  <button class="main">Bestätigen</button><button type="button" id="t-x">Abbrechen</button>
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -274,6 +298,35 @@ function cloudStore(db){
       return q.onSnapshot(s=>{if(!s.metadata.fromCache||s.metadata.hasPendingWrites&&loaded[k])cb(s.docs.map(x=>({...x.data(),id:x.id})))},err)},
     put:(k,id,v)=>col(k).doc(id).set(v),del:(k,id)=>col(k).doc(id).delete()};
 }
+/* Eigener Server (worker.js). Umsätze der Bank liegen in T, bis sie bestätigt sind. */
+let T=[];
+async function api(path,method='GET',data){
+  const r=await fetch('/api/'+path,{method,headers:{'X-Kassensturz':'1',...(data?{'Content-Type':'application/json'}:{})},body:data&&JSON.stringify(data)});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok||!d)throw Object.assign(new Error(d?.error||'Keine Verbindung.'),{status:r.status,plain:!d});
+  return d;
+}
+async function httpStore(){
+  if(!/^https?:$/.test(location.protocol))return null;
+  let me;try{me=(await api('me')).who}catch(e){if(e.plain&&[200,404].includes(e.status))return null;throw e}
+  const W={};let ver=0,busy=0;
+  /* Solange eigene Änderungen unterwegs sind, wird nichts Älteres vom Server übernommen. */
+  const send=async f=>{ver++;busy++;try{return await f()}finally{busy--;ver++}};
+  const load=async k=>{const w=W[k];if(!w)return;if(busy){await new Promise(r=>setTimeout(r,200));return load(k)}const v=ver,a=await api('docs/'+k+(w.since?'?since='+w.since:''));
+    if(W[k]!==w)return;if(v!==ver)return load(k);const j=JSON.stringify(a);if(j!==w.j){w.j=j;w.cb(a)}};
+  /* Standards stehen schon in der App, ein Echo würde neuere Eingaben überschreiben. */
+  const local=(k,f)=>{const w=W[k];if(!w)return;const a=f(JSON.parse(w.j||'[]'));w.j=JSON.stringify(a);if(k!=='settings')w.cb(a)};
+  const swap=(id,v)=>a=>[...a.filter(x=>x.id!==id),...(v?[{...v,id}]:[])];
+  const txs=async()=>{if(busy){await new Promise(r=>setTimeout(r,200));return txs()}const v=ver,a=await api('tx');if(v!==ver)return txs();if(JSON.stringify(a)!==JSON.stringify(T)){T=a;render()}};
+  const all=()=>{if(!document.hidden){for(const k in W)load(k).catch(()=>{});txs().catch(()=>{})}};
+  setInterval(all,30000);document.addEventListener('visibilitychange',all);txs().catch(()=>{});
+  return{me,txs,watch(k,since,cb,err){const w=W[k]={since,cb};load(k).catch(err);return()=>{if(W[k]===w)delete W[k]}},
+    async put(k,id,v){await send(()=>api('docs/'+k+'/'+id,'PUT',v));local(k,swap(id,v))},
+    async del(k,id){await send(()=>api('docs/'+k+'/'+id,'DELETE'));local(k,swap(id))},
+    async act(t,what,entry){const r=await send(()=>api('tx/'+t.id+'/'+what,'POST',entry&&{entry}));
+      T=what==='undo'?[t,...T].sort((x,y)=>y.date.localeCompare(x.date)):T.filter(x=>x.id!==t.id);
+      if(what==='skip')render();else local('entries',swap('tx-'+t.id,what==='confirm'?(({id,...v})=>v)(r):null))}};
+}
 const chain={};
 function write(op,k,id,v){
   const key=k+id,job=(chain[key]||Promise.resolve()).then(()=>op==='put'?store.put(k,id,v):store.del(k,id));
@@ -287,7 +340,7 @@ async function saveS(){
   return ok;
 }
 let since='',stopE=null;
-const fail=()=>{$('status').hidden=false;$('status').textContent='Deine Daten sind gerade nicht erreichbar. Lade die Seite neu.'};
+const fail=e=>{$('status').hidden=false;$('status').textContent=e?.status&&!e.plain?e.message:'Deine Daten sind gerade nicht erreichbar. Lade die Seite neu.'};
 function watchEntries(from){
   if(since&&from>=since)return;since=shift(from,-70);stopE?.();loaded.entries=false;
   stopE=store.watch('entries',since,a=>{allE=a.sort((x,y)=>y.d.localeCompare(x.d)||(y.t||0)-(x.t||0));loaded.entries=true;render()},fail);
@@ -298,12 +351,13 @@ async function boot(hot){
   try{
     if(window.claude?.use){const db=await claude.use('db');
       if(!db){clearTimeout(slow);$('status').textContent='Melde dich bei claude.ai an, damit deine Ausgaben gespeichert werden können.';return}
-      store=cloudStore(db)}else store=localStore();
+      store=cloudStore(db)}else store=await httpStore()||localStore();
+    if(store.me){let w;try{w=localStorage.getItem('kassensturz-person')}catch{}if(!w)who=store.me;bankNote()}
     store.watch('settings','',a=>{const g=i=>a.find(x=>x.id===i),m=g('main');G=only(m,DG);P={a:only(g('a')||m,DP),b:only(g('b'),DP)};
       saved={main:m?JSON.stringify(G):'',a:JSON.stringify(P.a),b:JSON.stringify(P.b)};loaded.settings=true;standardsStale=true;render()},fail);
     store.watch('closings','',a=>{allC=a.sort((x,y)=>y.from.localeCompare(x.from));loaded.closings=true;render()},fail);
     watchEntries(shift(today(),-31));
-  }catch{clearTimeout(slow);fail()}
+  }catch(e){clearTimeout(slow);fail(e)}
 }
 
 /* ---- Anzeige ---- */
@@ -343,8 +397,56 @@ function head(p,r){
   $('meter').innerHTML=seg('need',need,mx)+seg('fun',fun,mx);
   $('parts').innerHTML=(known?part(TC.need,'Notwendig',need)+part(TC.fun,'Spaß',fun):part(TC.need,'Ausgaben',r.spent))+(B?part('var(--line)','Budget',B):'');
 }
+/* ---- Umsätze der Bank bestätigen ---- */
+const SHOPS=[['Einkauf',/\b(rewe|edeka|aldi|lidl|penny|netto|kaufland|dm.drogerie|rossmann|spar|billa|hofer)\b/],['Unterwegs',/\b(db vertrieb|deutsche bahn|bvg|mvg|hvv|öbb|aral|shell|esso|jet|total|uber|tankstelle)\b/],['Essen',/\b(restaurant|café|cafe|bäcker\w*|mcdonald\W?s|burger king|lieferando|pizza\w*)\b/],['Freizeit',/\b(netflix|spotify|kino|steam|playstation|disney\W?plus)\b/]];
+const mine=f=>scoped(store.me,f),fits=(t,x)=>{const n=(x.name||'').trim().toLowerCase();return x.cents===Math.abs(t.cents)&&t.currency===S.cur||n.length>3&&(t.name+' '+t.info).toLowerCase().includes(n)};
+/* Monate, für die diese feste Einnahme noch fehlt: erst der Monat des Datums, dann der nächste, dann der vorige */
+const openFor=(i,d)=>{const p=periodOf(d);return[p,periodOf(shift(p.to,1)),periodOf(shift(p.from,-1))].filter(q=>!C.some(c=>c.from===q.from)&&pending(q).some(x=>x.id===i.id))};
+function suggest(t){return mine(()=>{
+  const e={d:t.date,cents:Math.abs(t.cents),k:t.cents>0?'in':'out',who:store.me,n:(t.name||t.info||'Umsatz').slice(0,80),c:'',w:''};
+  if(t.cents>0){for(const i of S.income){const p=fits(t,i)&&openFor(i,t.date)[0];if(p)return{e:{...e,src:i.id,p:p.from,n:(i.name||e.n).slice(0,80)},text:(i.name||'Einnahme')+' für '+pname(p)}}return{e,text:'Extra-Einnahme'}}
+  const f=S.fixed.find(x=>x.cents>0&&fits(t,x));if(f)return{e:{...e,c:S.cats[0],w:f.w==='fun'?'fun':'need'},fix:f,text:'Fixkosten '+(f.name||'')+', schon eingeplant'};
+  const old=E.find(x=>x.k!=='in'&&(x.n||'').toLowerCase()===e.n.toLowerCase()&&S.cats.includes(x.c)),low=(t.name+' '+t.info).toLowerCase();
+  e.c=old?.c||SHOPS.find(([c,r])=>S.cats.includes(c)&&r.test(low))?.[0]||(S.cats.includes('Sonstiges')?'Sonstiges':S.cats[0]);e.w=old?typeOf(old):catType(e.c);
+  return{e,text:e.c+', '+TN[e.w]}})}
+const cash=t=>new Intl.NumberFormat('de-DE',{style:'currency',currency:t.currency,signDisplay:t.cents>0?'always':'auto'}).format(t.cents/100);
+let txAll=false,txNow=null;
+function txCard(){
+  const on=!!store.me&&who===store.me&&T.length>0;$('txcard').hidden=!on;if(!on)return;
+  $('txh').textContent=T.length===1?'1 Umsatz zu bestätigen':T.length+' Umsätze zu bestätigen';$('txmore').hidden=txAll||T.length<=5;
+  $('txlist').innerHTML=(txAll?T:T.slice(0,5)).map(t=>{const s=suggest(t),fx=t.currency!==S.cur;
+    return'<li><span>'+esc(t.name||t.info||'Umsatz')+'</span><b class="num">'+esc(cash(t))+'</b><small class="sug" style="--c:'+(s.e.k==='in'?TC.in:TC[s.e.w])+'">'+esc(fmt(t.date,{day:'numeric',month:'long'})+': '+s.text)+'</small>'
+      +'<div class="chips" data-id="'+esc(t.id)+'">'+(fx?'':'<button class="main" data-x="'+(s.fix?'skip':'ok')+'">'+(s.fix?'Abhaken':'Passt')+'</button>')+'<button data-x="edit">'+(s.fix?'Trotzdem buchen':'Ändern')+'</button>'+(s.fix?'':'<button data-x="skip">Ignorieren</button>')+'</div></li>'}).join('');
+}
+async function txDo(t,what,e){
+  if(e&&allC.some(c=>own(c)===e.who&&c.from<=(e.p||e.d)&&(e.p||e.d)<=c.to)){toast(LOCK);return false}
+  try{await store.act(t,what,e)}catch(x){toast(x.status?x.message:'Nicht gespeichert. Prüfe deine Verbindung.');if(x.status===409)store.txs().catch(()=>{});return false}
+  toast(what==='skip'?'Erledigt, nicht gebucht':e.n+' '+money(e.cents)+' bestätigt','Rückgängig',()=>store.act(t,'undo').catch(()=>toast('Das hat nicht geklappt.')));return true;
+}
+function txOpen(t){
+  const{e}=suggest(t);txNow=t;$('t-info').textContent=[t.bank,cash(t),t.name,t.info].filter(Boolean).join(' · ');
+  $('t-amount').value=t.currency===S.cur?plain(e.cents):'';$('t-date').value=e.d;$('t-name').value=e.n;$('t-err').hidden=true;
+  $('t-who').innerHTML=['a','b'].map(w=>'<option value="'+w+'">'+esc(G.names[w])+'</option>').join('');$('t-who').value=store.me;
+  $('t-cat').innerHTML=opts(e.c||S.cats[0]);$('t-typ').value=e.k==='in'?'in':e.w;
+  $('t-src').innerHTML='<option value="">Extra-Einnahme</option>'+mine(()=>S.income.flatMap(i=>openFor(i,t.date).map(p=>'<option value="'+esc(i.id+'|'+p.from)+'">'+esc((i.name||'Einnahme')+' für '+pname(p))+'</option>'))).join('');
+  $('t-src').value=e.src?e.src+'|'+e.p:'';txSwap();$('tdlg').showModal();
+}
+const txSwap=()=>{const i=$('t-typ').value==='in';$('t-cl').hidden=i;$('t-sl').hidden=!i||$('t-who').value!==store.me};
+/* ---- Bankverbindung ---- */
+const BANKMSG={ok:'Bank verbunden',abgebrochen:'Die Freigabe wurde abgebrochen.',leer:'Die Bank hat kein Konto freigegeben. Verknüpfe es zuerst bei Enable Banking.',fehler:'Die Verbindung hat nicht geklappt. Versuch es noch einmal.',ungueltig:'Diese Freigabe ist abgelaufen. Starte sie neu.'};
+function bankNote(){const m=BANKMSG[new URLSearchParams(location.search).get('bank')];if(m){toast(m);history.replaceState(null,'',location.pathname+location.hash)}}
+async function bankLoad(){
+  const on=!!store.me&&who===store.me;$('bankcard').hidden=!on;if(!on)return;
+  try{const d=await api('bank'),now=Date.now();$('bform').hidden=!d.ready;if(!$('b-since').value)$('b-since').value=mine(()=>periodOf(today()).from);
+    $('conns').innerHTML=!d.ready?'<p class="note">Enable Banking ist noch nicht eingerichtet. Die Schritte stehen in der README.</p>':!d.banks.length?'<p class="note">Noch keine Bank verbunden.</p>':d.banks.map(b=>{const until=iso(new Date(b.valid_until)),n=span(today(),until),dead=b.status!=='ok'||Date.parse(b.valid_until)<now;
+      return'<div class="conn"><div>'+esc(b.bank)+'<br><small class="'+(dead||b.error?'neg':'mute')+'">'+esc(dead?'Freigabe abgelaufen. Verbinde die Bank neu.':b.error||(b.synced?'Zuletzt abgerufen '+new Date(b.synced).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'Noch nicht abgerufen'))+(dead?'':n<=14?'. Freigabe endet in '+n+' Tagen':'. Freigabe bis '+fmt(until,{day:'numeric',month:'short',year:'numeric'}))+'</small></div><button data-cut="'+esc(b.id)+'">Trennen</button></div>'}).join('')
+      +(d.banks.some(b=>b.status==='ok')?'<button data-sync>Jetzt abrufen</button>':'')}
+  catch(e){$('conns').innerHTML='<p class="note">'+esc(e.message)+'</p>'}
+}
+let bankLand='';
+async function bankNames(){const l=$('b-land').value;if(l===bankLand)return;bankLand=l;try{$('b-list').innerHTML=(await api('bank/list?country='+l)).map(n=>'<option value="'+esc(n)+'">').join('')}catch(e){bankLand='';toast(e.message)}}
 function month(p,r){
-  head(p,r);const all=who==='all',by=e=>all?esc(G.names[own(e)])+', ':'';$('newh').textContent='Neue Buchung für '+G.names[who];
+  head(p,r);txCard();const all=who==='all',by=e=>all?esc(G.names[own(e)])+', ':'';$('newh').textContent='Neue Buchung für '+G.names[who];
   if(!S.cats.includes(cat)){cat=S.cats[0]||'Sonstiges';if(typ!=='in')typ=catType(cat)}
   const q=S.quick.filter(x=>x.cents>0);
   $('quick').innerHTML=q.length?q.map(x=>'<button type="button" style="--c:'+TC[x.w||catType(x.cat)]+'" data-q="'+esc(x.id)+'"><span>'+esc(x.name||x.cat)+'</span><span class="num">'+esc(money(x.cents))+'</span></button>').join(''):'<p class="mute">Kaffee und Co. mit einem Tipp buchen: <a href="#standards">Schnelltasten anlegen</a></p>';
@@ -394,7 +496,7 @@ function closing(p,r){
 const X='<button type="button" data-del aria-label="Entfernen">×</button>';
 const tsel=w=>'<select data-f="w" aria-label="Art"><option value="need">Notwendig</option><option value="fun"'+(w==='fun'?' selected':'')+'>Spaß</option></select>';
 function standards(){
-  standardsStale=false;$('pn-a').value=G.names.a;$('pn-b').value=G.names.b;$('fixh').textContent='Fixmonat von '+(G.names[who]||'');
+  standardsStale=false;bankLoad();$('pn-a').value=G.names.a;$('pn-b').value=G.names.b;$('fixh').textContent='Fixmonat von '+(G.names[who]||'');
   $('startDay').innerHTML=Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'. des Monats</option>').join('');
   $('startDay').value=S.startDay;$('cur').value=S.cur;$('budget').value=plain(S.budget);
   const nm=(x,ph)=>'<input data-f="name" aria-label="Name" placeholder="z. B. '+ph+'" value="'+esc(x.name)+'"><input class="amt" data-f="cents" aria-label="Betrag" inputmode="decimal" placeholder="0,00" value="'+plain(x.cents)+'">'+X;
@@ -475,6 +577,25 @@ $('eform').onsubmit=async ev=>{ev.preventDefault();
   if(!o)return $('dlg').close();
   const{id,...old}=o,t=$('e-typ').value;
   if(await write('put','entries',id,fix?{...old,d,cents:c}:{...old,d,cents:c,n:$('e-name').value.trim(),c:t==='in'?'':$('e-cat').value,...kind(t)}))$('dlg').close()};
+$('txmore').onclick=()=>{txAll=true;txCard()};
+$('txlist').onclick=async ev=>{const b=ev.target.closest('[data-x]'),t=b&&T.find(x=>x.id===b.parentNode.dataset.id);if(!t)return;
+  if(b.dataset.x==='edit')return txOpen(t);b.disabled=true;if(!await(b.dataset.x==='skip'?txDo(t,'skip'):txDo(t,'confirm',suggest(t).e)))b.disabled=false};
+$('t-typ').onchange=$('t-who').onchange=txSwap;$('t-x').onclick=()=>$('tdlg').close();
+$('tform').onsubmit=async ev=>{ev.preventDefault();
+  const c=cents($('t-amount').value),d=$('t-date').value,k=$('t-typ').value,[src,p]=($('t-sl').hidden?'':$('t-src').value).split('|');
+  const er=!(c>0)?'Gib einen Betrag über 0 ein.':!d?'Wähl das Datum.':'';$('t-err').textContent=er;$('t-err').hidden=!er;if(er)return;
+  if(await txDo(txNow,'confirm',{d,cents:c,who:$('t-who').value,n:$('t-name').value.trim(),c:k==='in'?'':$('t-cat').value,...kind(k),...(src?{src,p}:{})}))$('tdlg').close()};
+$('b-name').onfocus=bankNames;$('b-land').onchange=()=>{$('b-name').value='';bankNames()};
+$('bform').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;if(b)b.disabled=true;
+  try{const{url}=await api('bank/connect','POST',{bank:$('b-name').value.trim(),country:$('b-land').value,since:$('b-since').value});if(/^https:\/\//.test(url))location.href=url}catch(e){toast(e.message)}
+  if(b)b.disabled=false};
+let cut='';
+$('conns').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.cut&&cut!==b.dataset.cut){cut=b.dataset.cut;b.textContent='Wirklich trennen?';return}
+  b.disabled=true;
+  try{if(b.dataset.cut){await api('bank/'+b.dataset.cut,'DELETE');cut='';toast('Bank getrennt. Deine Buchungen bleiben.')}
+    else{const{added}=await api('bank/sync','POST');await store.txs();toast(added?added+(added===1?' neuer Umsatz':' neue Umsätze'):'Nichts Neues')}}catch(e){toast(e.message)}
+  bankLoad()};
 $('e-x').onclick=()=>$('dlg').close();
 $('e-del').onclick=async()=>{const e=E.find(x=>x.id===editId);$('dlg').close();if(!e)return;const{id,...v}=e;if(await write('del','entries',id))toast('Gelöscht','Rückgängig',()=>write('put','entries',id,v))};
 $('e-quick').onclick=async()=>{const c=cents($('e-amount').value),t=$('e-typ').value;if(!(c>0)||t==='in')return;S.quick.push({id:uid(),name:$('e-name').value.trim(),cents:c,cat:$('e-cat').value,w:t});$('dlg').close();if(await saveS())toast('Schnelltaste angelegt')};

@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-.in{max-width:1080px;margin:0 auto;padding-inline:16px}
+.in{max-width:720px;margin:0 auto;padding-inline:16px}
 h1,h2,p{margin:0}h2{font-size:19px;line-height:1.25;font-weight:800}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px}
 button{cursor:pointer;border:0;background:var(--soft);padding:6px 16px;font-weight:600}
@@ -24,16 +24,16 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}labe
 a{color:var(--link)}
 .mute{color:var(--mute);font-size:15px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}.neg{color:var(--red)}
 /* Kopf */
-.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-block:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:16px}.top h1 a{color:inherit;text-decoration:none}
 .top h1{font-size:20px;font-weight:800}
-.period{display:flex;align-items:center;gap:4px;font-weight:600;text-align:center}
+.period{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:12px;font-weight:600;text-align:center}
 .period button{background:var(--card);width:44px;padding:0;font-size:22px;border-radius:50%}
 #pname{min-width:190px}
-nav{display:flex;gap:4px;justify-self:end}
-nav a{display:flex;align-items:center;gap:8px;color:var(--mute);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:22px}
-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:none}
-nav a[aria-current]{background:var(--ink);color:var(--bg)}
-#who{margin-bottom:16px;background:var(--line)}
+.top nav{display:flex;gap:4px}
+.top nav a{display:flex;align-items:center;gap:8px;color:var(--mute);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:22px}
+.top nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:none}
+.top nav a[aria-current]{background:var(--ink);color:var(--bg)}
+#who{margin-bottom:12px;background:var(--line)}
 #txlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding-block:14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 #txlist li:first-child{border:0;padding-top:0}#txlist b.num{font-size:18px}#txlist .chips{grid-column:1/-1;margin-top:6px}
 #txlist .sug{grid-column:1/-1;display:flex;align-items:center;gap:7px}#txlist .sug::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
@@ -41,16 +41,20 @@ nav a[aria-current]{background:var(--ink);color:var(--bg)}
 #i-ex li{display:flex;justify-content:space-between;gap:14px;padding-block:8px;overflow-wrap:anywhere}#i-ex b{white-space:nowrap;flex:none}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;list-style:none;border-radius:12px}summary::-webkit-details-marker{display:none}
 summary::after{content:'';width:9px;height:9px;flex:none;margin-right:4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(-135deg)}
-#fixbox{border-top:1px solid var(--line);padding-top:6px}#inc:empty+#fixbox{border:0;padding:0}#fixlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-block:8px;overflow-wrap:anywhere}#fixlist small{color:var(--mute);font-size:14px;grid-column:1/-1}
+#fixlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-block:8px;overflow-wrap:anywhere}#fixlist small{color:var(--mute);font-size:14px;grid-column:1/-1}
 .inc .when{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}.inc .link{background:none;padding:6px 0;color:var(--link)}
 /* Karten */
 main{padding-bottom:110px;display:grid;gap:16px}
 .card{background:var(--card);border-radius:20px;padding:22px;display:grid;gap:16px;align-content:start}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .col{display:grid;gap:16px}
-.hero{gap:20px;padding:28px}
-.big{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:4px 24px}
-.big strong{display:block;font-size:clamp(46px,8vw,72px);line-height:1.05;font-weight:800;letter-spacing:-.025em}
+.hero{gap:18px;padding:26px}.hero strong{display:block;font-size:clamp(46px,9vw,64px);line-height:1.1;font-weight:800;letter-spacing:-.025em}#budbox{display:grid;gap:6px}#budbox .meter{height:12px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;background:var(--btn);color:#fff;font-size:18px;font-weight:700;text-decoration:none}.btn:hover{filter:brightness(1.1)}
+#addbox{gap:12px}#addbox .quick button{background:var(--card)}
+.tiles{gap:0;padding-block:8px}.tiles a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:14px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line);overflow-wrap:anywhere}.tiles a:first-child{border:0}
+.tiles svg{grid-row:1/3;width:44px;height:44px;padding:11px;border-radius:14px;background:var(--soft);fill:none;stroke:var(--link);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tiles b{font-size:17px;align-self:end}.tiles small{grid-column:2;font-size:14px;color:var(--mute);align-self:start}.tiles a::after{content:'';grid-area:1/3/3/4;width:9px;height:9px;margin-right:4px;border:solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.tiles .todo small{color:var(--ink);font-weight:600}.tiles .todo small::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--fun);margin-right:7px}.tiles a:hover b{text-decoration:underline}
+#crumb{display:grid;gap:2px;margin-bottom:14px}#crumb a{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:fit-content;font-weight:600;text-decoration:none}#crumb h2{font-size:26px;outline:0}
 .meter{display:flex;gap:3px;height:22px;border-radius:11px;overflow:hidden;background:var(--soft)}
 .meter i{display:block}.need{background:var(--need)}.fun{background:var(--fun)}
 .parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -78,7 +82,7 @@ main{padding-bottom:110px;display:grid;gap:16px}
 .inc small{display:block;color:var(--mute);font-size:14px}.inc .ok{color:var(--ok);font-weight:600}
 .note{background:var(--soft);border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .note button:not(.main){background:var(--card)}
-#nudge,#status{background:var(--card)}
+#status{background:var(--card)}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
 .bar i{grid-column:1/-1;height:12px;border-radius:6px;background:var(--soft);overflow:hidden;display:flex}.bar b{display:block;height:100%}
 table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:11px 0 11px 8px;border-top:1px solid var(--line)}
@@ -95,36 +99,35 @@ dialog form{display:grid;gap:16px}
 #toast{position:fixed;left:16px;right:16px;bottom:20px;margin:auto;width:fit-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;min-height:56px;z-index:5}
 #toast button{background:#8883}#toast span{padding-right:10px}
 @media(max-width:760px){
- .cols{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:auto minmax(0,1fr);gap:8px}.period{justify-self:end}.top h1{font-size:18px}#pname{min-width:0;font-size:15px}
- nav{position:fixed;justify-self:stretch;inset:auto 0 0;z-index:4;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 12px max(6px,env(safe-area-inset-bottom,0px))}
- nav a{flex-direction:column;gap:2px;font-size:13px;padding:6px}nav svg{display:block}nav a[aria-current]{background:none;color:var(--link)}
+ .top{padding-bottom:12px}
+ .top nav{position:fixed;gap:0;inset:auto 0 0;z-index:4;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 12px max(6px,env(safe-area-inset-bottom,0px))}
+ .top nav a{flex-direction:column;gap:2px;font-size:13px;padding:6px}.top nav svg{display:block}.top nav a[aria-current]{background:none;color:var(--link)}
  .card{padding:18px}#toast{bottom:84px}th,td{font-size:14px;padding-left:6px}}
 </style>
 </head>
 <body>
-<header class="in top"><h1>Kassensturz</h1>
-  <div class="period" id="per"><button id="prev" aria-label="Voriger Monat">‹</button><span id="pname"></span><button id="next" aria-label="Nächster Monat">›</button></div>
+<header class="in top"><h1><a href="#start">Kassensturz</a></h1>
   <nav aria-label="Bereiche">
-    <a href="#monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM4 11h16M8 3v4M16 3v4"/></svg>Monat</a>
-    <a href="#abschluss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>Abschluss</a>
-    <a href="#standards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Standards</a></nav>
+    <a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg>Übersicht</a>
+    <a href="#eintragen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Eintragen</a>
+    <a href="#einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Einstellungen</a></nav>
 </header>
 
-<div class="in"><div id="who" class="seg" role="group" aria-label="Person" hidden></div></div>
+<div class="in" id="bars1"><div id="crumb" hidden><a id="back" href="#start"><span aria-hidden="true">‹</span> <span id="backn"></span></a><h2 id="ptitle" tabindex="-1"></h2></div>
+  <div id="who" class="seg" role="group" aria-label="Person" hidden></div>
+  <div class="period" id="per"><button id="prev" aria-label="Voriger Monat">‹</button><span id="pname"></span><button id="next" aria-label="Nächster Monat">›</button></div></div>
 <main class="in">
   <p id="status" class="note" role="status">Daten werden geladen …</p>
+  <p id="pickone" class="note" hidden>Dieser Bereich gehört zu einer Person. Wähl oben, für wen.</p>
 
-  <div id="v-monat" class="col" hidden>
-    <section class="card hero"><div class="big"><div><span id="hl" class="mute"></span><strong id="hv" class="num"></strong></div><span id="hs"></span></div>
-      <div id="meter" class="meter" aria-hidden="true"></div><div id="parts" class="parts"></div></section>
-    <section id="txcard" class="card" hidden><h2 id="txh"></h2><ul id="txlist" class="list"></ul><button id="txmore" hidden>Alle anzeigen</button><button id="txbulk" class="main" hidden></button></section>
-    <div id="nudge" class="note" hidden></div>
-    <div class="cols">
-      <div class="col">
-        <section class="card" id="duo1"></section>
-        <section class="card" id="newcard">
-          <h2 id="newh"></h2>
-          <div id="quick" class="chips quick"></div>
+  <div data-p="start" class="col" hidden>
+    <section class="card hero"><div><span id="hl" class="mute"></span><strong id="hv" class="num"></strong><span id="hs"></span></div>
+      <div id="budbox"><div id="meter" class="meter" aria-hidden="true"></div><span id="budt" class="mute"></span></div></section>
+    <div id="addbox" class="col"><a class="btn" href="#eintragen">Ausgabe eintragen</a><div id="quick" class="chips quick" role="group" aria-label="Schnelltasten"></div></div>
+    <nav id="tiles" class="card tiles" aria-label="Dieser Monat"></nav>
+  </div>
+
+  <div data-p="eintragen" class="col" hidden><section class="card" id="newcard">
           <form id="form" class="col">
             <div class="two">
               <label>Betrag<input id="amount" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
@@ -137,61 +140,61 @@ dialog form{display:grid;gap:16px}
             <label><span id="dlabel" style="font-size:14px;font-weight:600;color:var(--mute)"></span><input id="date" type="date"></label></div></details>
             <button class="main">Speichern</button>
           </form>
-          <button id="imp" type="button">Umsätze aus Bankdatei holen</button>
-        </section>
-      </div>
-      <div class="col">
-        <section class="card"><h2>Fix jeden Monat</h2><div id="inc" class="col"></div><details id="fixbox"><summary id="fixsum"></summary><ul id="fixlist" class="list"></ul></details></section>
-        <section class="card"><h2>Buchungen</h2>
-          <div id="filter" class="chips" role="group" aria-label="Buchungen filtern"></div>
-          <input id="search" type="search" placeholder="Suchen" aria-label="Buchungen durchsuchen">
-          <ul id="list" class="list"></ul></section>
-      </div>
-    </div>
+  </section></div>
+
+  <div data-p="fix" class="col" hidden>
+    <section class="card"><h2>Einnahmen</h2><div id="inc" class="col"></div></section>
+    <section class="card" id="fixbox"><h2>Fixkosten</h2><p id="fixsum" class="mute"></p><ul id="fixlist" class="list"></ul></section>
   </div>
 
-  <div id="v-abschluss" class="cols" hidden>
-    <div class="col">
-      <section class="card"><h2 id="balh"></h2>
-        <table><thead><tr><th></th><th>Fixmonat</th><th>Ist</th><th>Differenz</th></tr></thead><tbody id="bal"></tbody></table>
-        <p id="verdict"></p><div id="closebox" class="note"></div></section>
-      <section class="card"><h2>Abgeschlossene Monate</h2><ul id="hist" class="list"></ul></section>
-    </div>
-    <div class="col">
-      <section class="card" id="duo2"></section>
-      <section class="card" id="splitcard"><h2>Notwendig oder Spaß</h2><div id="smeter" class="meter" aria-hidden="true"></div><div id="sparts" class="parts" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></section>
-      <section class="card"><h2>Wohin das Geld ging</h2><div id="bars" class="col"></div></section>
-    </div>
+  <div data-p="buchungen" class="col" hidden><section class="card">
+    <div id="filter" class="chips" role="group" aria-label="Buchungen filtern"></div>
+    <input id="search" type="search" placeholder="Suchen" aria-label="Buchungen durchsuchen">
+    <ul id="list" class="list"></ul></section></div>
+
+  <div data-p="bank" class="col" hidden>
+    <section id="txcard" class="card" hidden><h2 id="txh"></h2><ul id="txlist" class="list"></ul><button id="txmore" hidden>Alle anzeigen</button><button id="txbulk" class="main" hidden></button></section>
+    <section class="card" id="impcard"><h2>Neue Umsätze holen</h2><p class="mute">Lade im Online-Banking deine Umsätze als CSV-Datei herunter und wähl sie hier aus. Das ist freiwillig und lohnt sich, wenn du nicht alles einzeln eintragen willst.</p><button id="imp" type="button">Bankdatei auswählen</button></section>
+    <p id="nobank" class="note">Gerade gibt es nichts zu bestätigen.</p>
   </div>
 
-  <div id="v-standards" class="cols" hidden>
-    <div class="col">
-      <section class="card"><h2>Für beide</h2>
-        <div class="two"><label>Name der ersten Person<input id="pn-a" maxlength="20"></label><label>Name der zweiten Person<input id="pn-b" maxlength="20"></label></div>
-        <div class="two"><label>Monat beginnt am<select id="startDay"></select></label>
-          <label>Währung<select id="cur"><option>EUR</option><option>CHF</option></select></label></div>
-        <p id="pinfo" class="mute"></p>
-        <p id="phint" class="mute">Für Einnahmen, Fixkosten, Budget und Schnelltasten wähl oben eine Person.</p></section>
-      <section class="card solo"><h2 id="fixh"></h2>
-        <p class="mute">Das ist der normale Monat. Jeder Abschluss wird damit verglichen.</p>
-        <label>Budget für alles außer Fixkosten<input id="budget" inputmode="decimal" placeholder="0,00"></label>
-        <p id="plan" class="total"></p></section>
-      <section class="card solo"><h2>Feste Einnahmen</h2><p class="mute">Sie zählen erst, wenn du sie im Monat mit Datum bestätigst.</p><div id="l-income" class="col"></div></section>
-      <section class="card solo"><h2>Fixkosten</h2><div id="l-fixed" class="col"></div></section>
-    </div>
-    <div class="col">
-      <section class="card" id="bankcard" hidden><h2>Bankverbindung</h2>
-        <p class="mute">Neue Umsätze werden mehrmals am Tag abgeholt und warten unter Monat auf deine Bestätigung. Die App kann nur lesen, nichts überweisen.</p>
+  <div data-p="auswertung" class="col" hidden>
+    <section class="card" id="duo1"></section>
+    <section class="card" id="splitcard"><h2>Notwendig oder Spaß</h2><div id="smeter" class="meter" aria-hidden="true"></div><div id="sparts" class="parts" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></section>
+    <section class="card"><h2>Wohin das Geld ging</h2><div id="bars" class="col"></div></section>
+  </div>
+
+  <div data-p="abschluss" class="col" hidden>
+    <section class="card"><h2 id="balh"></h2>
+      <table><thead><tr><th></th><th>Fixmonat</th><th>Ist</th><th>Differenz</th></tr></thead><tbody id="bal"></tbody></table>
+      <p id="verdict"></p><div id="closebox" class="note"></div></section>
+    <section class="card"><h2>Abgeschlossene Monate</h2><ul id="hist" class="list"></ul></section>
+  </div>
+
+  <div id="v-standards" class="col" hidden>
+    <div data-p="einstellungen" class="col" hidden><nav id="stiles" class="card tiles" aria-label="Einstellungen"></nav></div>
+    <div data-p="allgemein" hidden><section class="card">
+      <div class="two"><label>Name der ersten Person<input id="pn-a" maxlength="20"></label><label>Name der zweiten Person<input id="pn-b" maxlength="20"></label></div>
+      <div class="two"><label>Monat beginnt am<select id="startDay"></select></label>
+        <label>Währung<select id="cur"><option>EUR</option><option>CHF</option></select></label></div>
+      <p id="pinfo" class="mute"></p></section></div>
+    <div data-p="budget" hidden><section class="card">
+      <p class="mute">So viel willst du im Monat höchstens ausgeben. Fixkosten zählen nicht dazu.</p>
+      <label>Budget im Monat<input id="budget" inputmode="decimal" placeholder="0,00"></label>
+      <p id="plan" class="total"></p></section></div>
+    <div data-p="einnahmen" hidden><section class="card"><p class="mute">Zum Beispiel Gehalt oder Kindergeld. Im Monat gibst du dann nur noch an, wann das Geld gekommen ist.</p><div id="l-income" class="col"></div></section></div>
+    <div data-p="fixkosten" hidden><section class="card"><p class="mute">Zum Beispiel Miete oder Abos. Sie werden jeden Monat von selbst abgezogen.</p><div id="l-fixed" class="col"></div></section></div>
+    <div data-p="schnelltasten" hidden><section class="card"><p class="mute">Kleine Ausgaben, die oft vorkommen. Ein Tipp auf der Übersicht bucht sie sofort.</p><div id="l-quick" class="col"></div></section></div>
+    <div data-p="kategorien" hidden><section class="card"><p class="mute">Notwendig oder Spaß ist nur die Vorauswahl. Du kannst sie bei jeder Buchung ändern.</p><div id="l-cats" class="col"></div></section></div>
+    <div data-p="bankverbindung" hidden><section class="card" id="bankcard" hidden>
+        <p class="mute">Neue Umsätze werden mehrmals am Tag abgeholt und warten unter Bankumsätze auf deine Bestätigung. Die App kann nur lesen, nichts überweisen.</p>
         <div id="conns" class="col"></div>
         <form id="bform" class="col" hidden>
           <div class="two"><label>Land<select id="b-land"><option value="DE">Deutschland</option><option value="AT">Österreich</option></select></label>
           <label>Umsätze ab<input id="b-since" type="date"></label></div>
           <label>Bank<input id="b-name" list="b-list" autocomplete="off" placeholder="Name eintippen und auswählen"></label><datalist id="b-list"></datalist>
           <button class="main">Mit Bank verbinden</button></form>
-        <p><a href="/cdn-cgi/access/logout">Abmelden</a></p></section>
-      <section class="card solo"><h2>Schnelltasten</h2><p class="mute">Kleine Ausgaben, die oft vorkommen. Ein Tipp bucht sie sofort.</p><div id="l-quick" class="col"></div></section>
-      <section class="card"><h2>Kategorien</h2><p class="mute">Die Art ist nur die Vorauswahl. Du kannst sie bei jeder Buchung ändern.</p><div id="l-cats" class="col"></div></section>
-    </div>
+        <p><a href="/cdn-cgi/access/logout">Abmelden</a></p></section></div>
   </div>
 </main>
 
@@ -255,7 +258,7 @@ const shift=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const span=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
 const today=()=>iso(new Date());
 const fmt=(s,o={day:'numeric',month:'short'})=>dt(s).toLocaleDateString('de-DE',o);
-const pname=p=>fmt(p.from)+' – '+fmt(p.to,{day:'numeric',month:'short',year:'numeric'});
+const pname=p=>p.from.endsWith('-01')&&shift(p.to,1).endsWith('-01')&&span(p.from,p.to)<31?fmt(p.from,{month:'long',year:'numeric'}):fmt(p.from)+' – '+fmt(p.to,{day:'numeric',month:'short',year:'numeric'});
 
 /* Monat ab frei wählbarem Starttag. Abgeschlossene Zeiträume behalten ihre Grenzen. */
 const startIn=(y,m)=>iso(new Date(y,m,Math.min(S.startDay,new Date(y,m+1,0).getDate())));
@@ -377,24 +380,48 @@ async function boot(hot){
 }
 
 /* ---- Anzeige ---- */
-const tab=()=>['abschluss','standards'].includes(location.hash.slice(1))?location.hash.slice(1):'monat';
+/* Seiten: Titel, wohin Zurück führt, solo = nur für eine Person, per = zeigt den Monat */
+const PAGES={start:{per:1},eintragen:{t:'Neue Buchung',solo:1},fix:{t:'Fix jeden Monat',per:1},buchungen:{t:'Buchungen',per:1},auswertung:{t:'Auswertung',per:1},bank:{t:'Bankumsätze',solo:1},abschluss:{t:'Monatsabschluss',per:1},
+  einstellungen:{t:'Einstellungen'},einnahmen:{t:'Feste Einnahmen',solo:1,set:1},fixkosten:{t:'Fixkosten',solo:1,set:1},budget:{t:'Budget',solo:1,set:1},schnelltasten:{t:'Schnelltasten',solo:1,set:1},kategorien:{t:'Kategorien',set:1,both:1},allgemein:{t:'Namen und Monat',set:1,both:1},bankverbindung:{t:'Bankverbindung',solo:1,set:1}};
+const tab=()=>{const h=location.hash.slice(1);return h==='standards'?'einstellungen':Object.hasOwn(PAGES,h)?h:'start'},isSet=t=>t==='einstellungen'||!!PAGES[t].set;
+const ICON={fix:'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',buchungen:'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',auswertung:'M4 20h16M7 20v-7M12 20V5M17 20v-10',bank:'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',abschluss:'M4 7h16v13H4zM8 3v4M16 3v4M9 14l2 2 4-4',
+  einnahmen:'M12 4v13M6 11l6 6 6-6M5 21h14',fixkosten:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',budget:'M12 3a9 9 0 1 0 9 9h-9z',schnelltasten:'M13 3L5 14h6l-1 7 8-11h-6z',kategorien:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',allgemein:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',bankverbindung:'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18'};
+const tile=(k,s,todo,go)=>'<a href="#'+k+'"'+(todo?' class="todo"':'')+(go?' data-go="'+esc(go)+'"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[k]+'"/></svg><b>'+PAGES[k].t+'</b><small>'+esc(s)+'</small></a>';
+/* jumped: Die Übersicht hat selbst in den offenen Vormonat geführt, Zurück geht wieder in den aktuellen Monat */
+let jumped=false;
 function render(){
-  const t=tab();
-  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  const ok=ready();$('status').hidden=ok;$('per').style.visibility=ok&&t!=='standards'?'':'hidden';
-  for(const v of['monat','abschluss','standards'])$('v-'+v).hidden=!ok||v!==t;
-  $('who').hidden=!ok;if(!ok)return;
+  const t=tab(),pg=PAGES[t],set=isSet(t),ok=ready();
+  document.querySelectorAll('.top nav a').forEach(a=>a.hash==='#'+(set?'einstellungen':t==='eintragen'?t:'start')?a.setAttribute('aria-current',a.hash==='#'+t?'page':'true'):a.removeAttribute('aria-current'));
+  $('status').hidden=ok;$('crumb').hidden=!ok||t==='start';$('per').hidden=!ok||!pg.per;$('who').hidden=!ok||!!pg.both;
+  $('ptitle').textContent=pg.t||'';$('back').hash=pg.set?'#einstellungen':'#start';$('backn').textContent=pg.set?'Einstellungen':'Übersicht';
+  const no=ok&&pg.solo&&who==='all';$('pickone').hidden=!no;$('v-standards').hidden=!ok||!set;
+  document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!ok||no||e.dataset.p!==t);
+  if(!ok)return;
   pick(who);const all=who==='all';
   $('who').innerHTML=[['a',G.names.a],['b',G.names.b],['all','Gemeinsam']].map(([k,n])=>'<button data-w="'+k+'" aria-pressed="'+(k===who)+'" style="--c:var(--ink);overflow:hidden;text-overflow:ellipsis">'+esc(n)+'</button>').join('');
-  document.querySelectorAll('.solo').forEach(e=>e.hidden=all);$('phint').hidden=!all;$('newcard').hidden=all;$('duo1').hidden=$('duo2').hidden=!all;
+  $('duo1').hidden=!all;
   const p=cur(),r=calc(p);if(all)duo(r);$('pname').textContent=pname(p);$('next').disabled=p.to>=today();
-  if(t==='monat')month(p,r);if(t==='abschluss')closing(p,r);
-  if(t==='standards'&&standardsStale&&!$('v-standards').contains(document.activeElement))standards();
+  if(set){if(t==='einstellungen')setTiles();if(standardsStale&&!$('v-standards').contains(document.activeElement))standards()}
+  else{month(p,r);closing(p,r);if(t==='start')tiles(p,r)}
 }
-/* Vergleich beider Personen, steht in der gemeinsamen Ansicht unter Monat und Abschluss */
+function tiles(p,r){
+  const all=who==='all',w=r.closed?[]:pending(p),n=inP(p).filter(e=>e.k!=='in').length,fx=S.income.some(i=>i.cents>0)||r.fixed,pv=periodOf(shift(periodOf(today()).from,-1)),late=!all&&p.from!==pv.from&&!lockOf(pv.from)&&inP(pv).length,over=p.to<today(),
+    fun=(r.fun||0)+(r.fixedFun||0);
+  $('tiles').innerHTML=tile('fix',!fx?'Noch nichts eingerichtet':w.length?(w.length===1?(w[0].name||'Einnahme')+': Datum fehlt noch':w.length+' Einnahmen: Datum fehlt noch'):'Alles erledigt',w.length)
+    +tile('buchungen',n?(n===1?'1 Ausgabe':n+' Ausgaben')+', zusammen '+money(r.spent):'Noch keine Ausgaben')
+    +tile('auswertung',all?G.names.a+' und '+G.names.b+' im Vergleich':r.fun==null?'Wohin das Geld ging':'Spaß '+money(fun)+', notwendig '+money(r.spent+r.fixed-fun))
+    +(all?'':tile('bank',T.length?(T.length===1?'1 Umsatz':T.length+' Umsätze')+' zu bestätigen':store.me?'Nichts zu bestätigen':'Aus einer Bankdatei holen',T.length))
+    +tile('abschluss',late?pname(pv)+' ist noch offen':r.closed?'Abgeschlossen':over?'Kann abgeschlossen werden':'Zwischenstand ansehen',late||over&&!r.closed&&!all,late?pv.from:'');
+}
+function setTiles(){
+  const all=who==='all',c=(a,x,y)=>a.length?(a.length===1?'1 '+x:a.length+' '+y):'Noch nichts eingetragen',cs=a=>a.length?c(a,'Eintrag','Einträge')+', '+money(sum(a)):c(a);
+  $('stiles').innerHTML=(all?'':tile('einnahmen',cs(S.income))+tile('fixkosten',cs(S.fixed))+tile('budget',S.budget?money(S.budget)+' im Monat':'Noch keins')+tile('schnelltasten',c(S.quick,'Taste','Tasten')))
+    +tile('kategorien',S.cats.join(', '))+tile('allgemein',G.names.a+' und '+G.names.b+', ab dem '+G.startDay+'.')+(store.me&&who===store.me?tile('bankverbindung','Bank verbinden oder trennen'):'');
+}
+/* Vergleich beider Personen, steht in der gemeinsamen Ansicht unter Auswertung */
 function duo(r){
   const[a,b]=r.rs,row=(n,f,cl='')=>'<tr class="'+cl+'"><th>'+n+'</th>'+[a,b,r].map(x=>'<td class="num '+(f(x)<0?'neg':'')+'">'+esc(bare(f(x)))+'</td>').join('')+'</tr>',bare=c=>(c/100).toLocaleString(S.cur==='CHF'?'de-CH':'de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
-  $('duo1').innerHTML=$('duo2').innerHTML='<h2>Beide im Vergleich, in '+(S.cur==='CHF'?'Franken':'Euro')+'</h2><table><thead><tr><th></th><th>'+esc(G.names.a)+'</th><th>'+esc(G.names.b)+'</th><th>Zusammen</th></tr></thead><tbody>'
+  $('duo1').innerHTML='<h2>Beide im Vergleich, in '+(S.cur==='CHF'?'Franken':'Euro')+'</h2><table><thead><tr><th></th><th>'+esc(G.names.a)+'</th><th>'+esc(G.names.b)+'</th><th>Zusammen</th></tr></thead><tbody>'
     +row('Einnahmen',x=>x.got)+row('Fixkosten',x=>x.fixed)+row('Notwendig',x=>x.spent-(x.fun||0))+row('Spaß',x=>x.fun||0)+row('Übrig',left,'sum')+'</tbody></table>';
 }
 const freeOf=(r,wait)=>r.budget?r.budget-r.spent:left(r)+wait;
@@ -409,9 +436,8 @@ function head(p,r){
     const dy=days+(days===1?' Tag':' Tage');s=v>0?money(Math.floor(v/days))+' pro Tag, noch '+dy:'Noch '+dy+' bis zum neuen Monat';
     if(!B&&wait&&!r.oneBudget)s+='. Davon '+money(wait)+' noch nicht bestätigt'}
   $('hl').textContent=l+(all?' (gemeinsam)':' für '+G.names[who]);$('hv').textContent=money(v);$('hv').classList.toggle('neg',v<0);$('hs').textContent=s;
-  const known=r.fun!=null,fun=r.fun||0,need=r.spent-fun,mx=Math.max(B,r.spent,1);
-  $('meter').innerHTML=seg('need',need,mx)+seg('fun',fun,mx);
-  $('parts').innerHTML=(known?part(TC.need,'Notwendig',need)+part(TC.fun,'Spaß',fun):part(TC.need,'Ausgaben',r.spent))+(B?part('var(--line)','Budget',B):'');
+  const fun=r.fun||0,mx=Math.max(B,r.spent,1);$('budbox').hidden=!B;
+  $('meter').innerHTML=seg('need',r.spent-fun,mx)+seg('fun',fun,mx);$('budt').textContent=money(r.spent)+' von '+money(B)+' Budget ausgegeben';
 }
 /* ---- Umsätze der Bank bestätigen ---- */
 const SHOPS=[['Einkauf',/\b(rewe|edeka|aldi|lidl|penny|netto|kaufland|dm.drogerie|rossmann|spar|billa|hofer)\b/],['Unterwegs',/\b(db vertrieb|deutsche bahn|bvg|mvg|hvv|öbb|aral|shell|esso|jet|total|uber|tankstelle)\b/],['Essen',/\b(restaurant|café|cafe|bäcker\w*|mcdonald\W?s|burger king|lieferando|pizza\w*)\b/],['Freizeit',/\b(netflix|spotify|kino|steam|playstation|disney\W?plus)\b/]];
@@ -450,7 +476,7 @@ const cash=t=>new Intl.NumberFormat('de-DE',{style:'currency',currency:t.currenc
 let txAll=false,txNow=null;
 function txCard(){
   if(!store.me){T=who==='all'?[]:impRows(who);findDup()}
-  const on=who===txMe()&&who!=='all'&&T.length>0;$('imp').hidden=!!store.me;$('txcard').hidden=!on;if(!on)return;
+  const on=who===txMe()&&who!=='all'&&T.length>0;$('impcard').hidden=!!store.me;$('txcard').hidden=!on;$('nobank').hidden=on||!store.me;if(!on)return;
   $('txh').textContent=T.length===1?'1 Umsatz zu bestätigen':T.length+' Umsätze zu bestätigen';$('txmore').hidden=txAll||T.length<=5;
   const nb=T.filter(t=>t.currency===S.cur).length;$('txbulk').hidden=!$('txmore').hidden||nb<2;$('txbulk').disabled=!!bulk;$('txbulk').textContent=bulk||'Passt alles ('+nb+')';
   $('txlist').innerHTML=(txAll?T:T.slice(0,5)).map(t=>{const s=suggest(t),fx=t.currency!==S.cur;
@@ -573,19 +599,19 @@ async function bankLoad(){
 let bankLand='';
 async function bankNames(){const l=$('b-land').value;if(l===bankLand)return;bankLand=l;try{$('b-list').innerHTML=(await api('bank/list?country='+l)).map(n=>'<option value="'+esc(n)+'">').join('')}catch(e){bankLand='';toast(e.message)}}
 function month(p,r){
-  head(p,r);txCard();const all=who==='all',by=e=>all?esc(G.names[own(e)])+', ':'';$('newh').textContent='Neue Buchung für '+G.names[who];
+  head(p,r);txCard();const all=who==='all',by=e=>all?esc(G.names[own(e)])+', ':'';
   if(!S.cats.includes(cat)){cat=S.cats[0]||'Sonstiges';if(typ!=='in')typ=catType(cat)}
   const q=S.quick.filter(x=>x.cents>0);
-  $('quick').innerHTML=q.length?q.map(x=>'<button type="button" style="--c:'+TC[x.w||catType(x.cat)]+'" data-q="'+esc(x.id)+'"><span>'+esc(x.name||x.cat)+'</span><span class="num">'+esc(money(x.cents))+'</span></button>').join(''):'<p class="mute">Kaffee und Co. mit einem Tipp buchen: <a href="#standards">Schnelltasten anlegen</a></p>';
+  $('quick').innerHTML=q.length?q.map(x=>'<button type="button" style="--c:'+TC[x.w||catType(x.cat)]+'" data-q="'+esc(x.id)+'"><span>'+esc(x.name||x.cat)+'</span><span class="num">'+esc(money(x.cents))+'</span></button>').join(''):'';$('quick').hidden=!q.length;$('addbox').hidden=all;
   drawForm();
   $('names').innerHTML=[...new Set(E.filter(e=>!e.src).map(e=>e.n).filter(Boolean))].slice(0,40).map(n=>'<option value="'+esc(n)+'">').join('');
   /* Einnahmen */
   const es=inP(p),got=es.filter(e=>e.k==='in');
   $('inc').innerHTML=(r.closed?[]:pending(p)).map(i=>'<div class="inc"><div>'+esc(i.name||'Einnahme')+' <b class="num">'+esc(money(i.cents))+'</b>'+(all?'<small>Noch nicht bestätigt, '+esc(G.names[P.a.income.some(x=>x.id===i.id)?'a':'b'])+'</small></div>':'</div><button class="link" data-i="'+esc(i.id)+'">Anderer Betrag</button><form class="when" data-got="'+esc(i.id)+'"><input type="date" required aria-label="'+esc((i.name||'Einnahme')+' gekommen am')+'" value="'+(incD[i.id+p.from]??incDay(i,p))+'"><button class="main">Ist da</button></form>')+'</div>').join('')
     +got.map(e=>'<div class="inc"><div>'+esc(e.n||'Einnahme')+' <b class="num">'+esc(money(e.cents))+'</b><small class="ok">'+(all?esc(G.names[own(e)])+': gekommen am ':'Gekommen am ')+fmt(e.d,{day:'numeric',month:'long'})+'</small></div><button data-e="'+esc(e.id)+'">Ändern</button></div>').join('')
-    ||(r.fixed?'':'<p class="mute">Trag Gehalt, Miete und alles andere Feste einmal unter <a href="#standards">Standards</a> ein. Danach gibst du hier nur noch an, wann das Geld gekommen ist.</p>');
-  const fx=S.fixed.filter(x=>x.cents>0),fd=fixDays(p);$('fixbox').hidden=!r.fixed;
-  $('fixsum').innerHTML='<span>Fixkosten <b class="num">'+esc(money(r.fixed))+'</b><br><small class="mute">Schon abgezogen, nichts zu tun</small></span>';
+    ||'<p class="mute">'+(all?'Noch keine Einnahmen in diesem Monat.':'Trag dein Gehalt einmal unter <a href="#einnahmen">Feste Einnahmen</a> ein. Danach gibst du hier nur noch an, wann es gekommen ist.')+'</p>';
+  const fx=S.fixed.filter(x=>x.cents>0),fd=fixDays(p);
+  $('fixsum').innerHTML=r.fixed?'Zusammen <b class="num">'+esc(money(r.fixed))+'</b>. Schon abgezogen, du musst nichts tun.':all?'Noch keine Fixkosten.':'Trag Miete und Abos einmal unter <a href="#fixkosten">Fixkosten</a> ein. Sie werden dann von selbst abgezogen.';
   $('fixlist').innerHTML=r.closed?'<li class="mute">Der Monat ist abgeschlossen.</li>':fx.map(x=>'<li><span>'+esc(x.name||'Fixkosten')+'</span><span class="num">'+esc(money(x.cents))+'</span>'+(fd.has(x.id)?'<small>Abgebucht am '+fmt(fd.get(x.id),{day:'numeric',month:'long'})+'</small>':'')+'</li>').join('');
   /* Buchungen */
   $('filter').innerHTML=[['all','Alle'],['need','Notwendig'],['fun','Spaß']].map(([k,n])=>'<button data-f="'+k+'" aria-pressed="'+(k===filt)+'">'+n+'</button>').join('');
@@ -594,8 +620,6 @@ function month(p,r){
   $('list').innerHTML=ls.map(e=>{const hd=e.d!==day?'<li class="day">'+(e.d===today()?'Heute':fmt(e.d,{weekday:'long',day:'numeric',month:'long'}))+'</li>':'';day=e.d;const t=typeOf(e);
     return hd+'<li><button class="it" style="--c:'+TC[t]+'" data-e="'+esc(e.id)+'"><span>'+esc(e.n||(t==='in'?'Einnahme':e.c))+'</span><span class="num">'+esc(t==='in'?signed(e.cents):money(e.cents))+'</span><small>'+by(e)+(t==='in'?'Einnahme':esc((e.n?e.c+', ':'')+TN[t]))+'</small></button></li>'}).join('')||'<li class="mute">'+(s||filt!=='all'?'Nichts gefunden.':'Noch keine Buchungen in diesem Monat.')+'</li>';
   $('filter').hidden=$('search').hidden=es.length<8&&!s&&filt==='all';
-  const pv=periodOf(shift(periodOf(today()).from,-1)),open=!lockOf(pv.from)&&inP(pv).length;
-  $('nudge').hidden=all||!open||p.from===pv.from;$('nudge').innerHTML='<span>'+pname(pv)+' ist noch offen.</span><button data-go="'+pv.from+'" style="background:var(--soft)">Zum Abschluss</button>';
 }
 /* Vorschlag für das Datum: derselbe Tag wie beim letzten Mal, höchstens heute */
 const incD={};
@@ -625,7 +649,7 @@ function closing(p,r){
   const row=(n,a,b,good,cl='')=>{const d=b-a;return'<tr class="'+cl+'"><th>'+n+'</th><td class="num">'+esc(money(a))+'</td><td class="num">'+esc(money(b))+'</td><td class="num '+(d*good<0?'neg':'')+'">'+(d?esc(signed(d)):'0')+'</td></tr>'};
   $('bal').innerHTML=row('Einnahmen',r.income,r.got,1)+row('Fixkosten',r.fixed,r.fixed,-1)+row('Ausgaben',r.budget,r.spent,-1)+row('Übrig',planLeft,L,1,'sum');
   const d=L-planLeft,wait=r.closed?[]:pending(p),us=all?'Euch':'Dir',you=all?'eurem':'deinem';
-  $('verdict').textContent=!r.income&&!r.fixed&&!r.budget?'Trag unter Standards deine Einnahmen, Fixkosten und dein Budget ein, damit der Vergleich etwas aussagt.'
+  $('verdict').textContent=!r.income&&!r.fixed&&!r.budget?'Trag unter Einstellungen deine Einnahmen, Fixkosten und dein Budget ein, damit der Vergleich etwas aussagt.'
     :wait.length?'Noch nicht bestätigt und deshalb nicht mitgezählt: '+wait.map(i=>(i.name||'Einnahme')+' '+money(i.cents)).join(', ')+'.'
     :d===0?'Genau wie in '+you+' Fixmonat.':us+' bleiben '+money(Math.abs(d))+(d>0?' mehr':' weniger')+' als in '+you+' Fixmonat.';
   const over=p.to<today();
@@ -644,7 +668,7 @@ function closing(p,r){
 const X='<button type="button" data-del aria-label="Entfernen">×</button>';
 const tsel=w=>'<select data-f="w" aria-label="Art"><option value="need">Notwendig</option><option value="fun"'+(w==='fun'?' selected':'')+'>Spaß</option></select>';
 function standards(){
-  standardsStale=false;bankLoad();$('pn-a').value=G.names.a;$('pn-b').value=G.names.b;$('fixh').textContent='Fixmonat von '+(G.names[who]||'');
+  standardsStale=false;bankLoad();$('pn-a').value=G.names.a;$('pn-b').value=G.names.b;
   $('startDay').innerHTML=Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'. des Monats</option>').join('');
   $('startDay').value=S.startDay;$('cur').value=S.cur;$('budget').value=plain(S.budget);
   const nm=(x,ph)=>'<input data-f="name" aria-label="Name" placeholder="z. B. '+ph+'" value="'+esc(x.name)+'"><input class="amt" data-f="cents" aria-label="Betrag" inputmode="decimal" placeholder="0,00" value="'+plain(x.cents)+'">'+X;
@@ -670,7 +694,7 @@ function toast(msg,label,fn){
 function setWho(w){armed=false;view=null;standardsStale=true;document.activeElement?.blur?.();pick(w);typ=catType(cat);
   try{localStorage.setItem('kassensturz-person',w)}catch{}render();$('who').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
 $('who').onclick=ev=>{const b=ev.target.closest('[data-w]');if(b&&b.dataset.w!==who)setWho(b.dataset.w)};
-const LOCK='Dieser Monat ist abgeschlossen. Öffne ihn unter Abschluss wieder.';
+const LOCK='Dieser Monat ist abgeschlossen. Öffne ihn unter Monatsabschluss wieder.';
 async function book(e){
   if(lockOf(eff(e))){toast(LOCK);return false}
   const id=uid();if(!await write('put','entries',id,{...e,who,t:Date.now()}))return false;
@@ -692,9 +716,9 @@ $('quick').onclick=ev=>{const b=ev.target.closest('[data-q]'),q=b&&S.quick.find(
 $('search').oninput=()=>month(cur(),calc(cur()));
 $('filter').onclick=ev=>{const f=ev.target.dataset.f;if(f){filt=f;render();$('filter').querySelector('[data-f='+f+']').focus()}};
 const go=d=>{armed=false;view=d;watchEntries(cur().from);render()};
-$('prev').onclick=()=>go(shift(cur().from,-1));
-$('next').onclick=()=>{const n=shift(cur().to,1);go(periodOf(n).to>=today()?null:n)};
-for(const i of['nudge','hist'])$(i).onclick=ev=>{const b=ev.target.closest('[data-go]');if(b){go(b.dataset.go);location.hash='abschluss';scrollTo(0,0)}};
+$('prev').onclick=()=>{jumped=false;go(shift(cur().from,-1))};
+$('next').onclick=()=>{jumped=false;const n=shift(cur().to,1);go(periodOf(n).to>=today()?null:n)};
+for(const i of['tiles','hist'])$(i).onclick=ev=>{const b=ev.target.closest('[data-go]');if(b){ev.preventDefault();go(b.dataset.go);jumped=true;location.hash='abschluss';scrollTo(0,0)}};
 $('closebox').onclick=async ev=>{const a=ev.target.dataset.a,p=cur();if(!a)return;
   if(a==='arm')armed=true;if(a==='no')armed=false;
   if(a==='yes'){armed=false;view=p.from;if(await write('put','closings',p.from+'_'+who,{...calc(p),who,at:Date.now()}))toast('Monat abgeschlossen')}
@@ -781,9 +805,9 @@ V.addEventListener('click',ev=>{const a=ev.target.closest('[data-add]')?.dataset
     toast('Entfernt','Rückgängig',()=>{if(k!=='cats'&&who!==w)setWho(w);S[k].splice(i,0,g);standards();saveS()})}
   else return;
   standards();saveS();if(a){const f=[...$('l-'+a).querySelectorAll('.row')].pop()?.querySelector('input');f?.focus();if(a==='cats')f?.select()}});
-V.addEventListener('focusout',()=>setTimeout(()=>{if(standardsStale&&tab()==='standards'&&!V.contains(document.activeElement))render()},0));
+V.addEventListener('focusout',()=>setTimeout(()=>{if(standardsStale&&isSet(tab())&&!V.contains(document.activeElement))render()},0));
 
-addEventListener('hashchange',()=>{armed=false;standardsStale=true;document.activeElement?.blur?.();render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{armed=false;standardsStale=true;document.activeElement?.blur?.();const t=tab();if(t==='start'&&jumped){jumped=false;view=null}render();scrollTo(0,0);(t==='eintragen'&&who!=='all'?$('amount'):$('ptitle')).focus({preventScroll:true})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({v:3,w:who,a:$('amount').value,n:$('name').value,d:$('date').value,k:typ,c:cat,p:view}));

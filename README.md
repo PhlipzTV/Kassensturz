@@ -7,7 +7,7 @@ Die App ist eine einzige Datei: `index.html`. Sie speichert im Browser, auf clau
 ## Umsätze aus einer Bankdatei holen
 
 1. Im Online-Banking die Umsätze als CSV herunterladen.
-2. In der App unter **Monat** auf **Umsätze aus Bankdatei holen** tippen und die Datei auswählen.
+2. In der App auf der Übersicht **Bankumsätze** öffnen, auf **Bankdatei auswählen** tippen und die Datei auswählen.
 3. Jeden Umsatz bestätigen, ändern oder ignorieren. Mit **Passt alles** geht das in einem Schritt. Schon geholte Umsätze erscheinen nicht noch einmal, und Fixkosten mit gleichem Namen und Betrag werden von selbst abgehakt.
 
 Ein Server ist dafür nicht nötig.
@@ -50,7 +50,7 @@ Passwörter, Schlüssel und Kontonummern gehören nur in die Seiten von Cloudfla
 | `EMAIL_A` | E-Mail der ersten Person |
 | `EMAIL_B` | E-Mail der zweiten Person |
 
-Jetzt lässt sich die App mit einem Code per E-Mail öffnen. Die Namen stellt ihr in der App unter **Standards** ein.
+Jetzt lässt sich die App mit einem Code per E-Mail öffnen. Die Namen stellt ihr in der App unter **Einstellungen > Namen und Monat** ein.
 
 ### 4. Enable Banking verbinden
 
@@ -68,7 +68,7 @@ Vorher klären: Ob eine kostenlose Anwendung die Konten von zwei Personen verkn�
 
 ### 5. Bank verbinden
 
-In der App unter **Standards > Bankverbindung** die Bank auswählen und freigeben. Danach stehen neue Umsätze unter **Monat** und warten auf die Bestätigung.
+In der App unter **Einstellungen > Bankverbindung** die Bank auswählen und freigeben. Danach stehen neue Umsätze unter **Bankumsätze** und warten auf die Bestätigung.
 
 ## Wenn etwas nicht klappt
 

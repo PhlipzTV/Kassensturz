@@ -78,6 +78,7 @@ main{padding-bottom:110px;display:grid;gap:16px}
 .list{list-style:none;margin:0;padding:0}
 .list .day{font-size:14px;font-weight:600;color:var(--mute);padding:14px 0 4px}.list .day:first-child{padding-top:0}
 .list .it{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 12px;align-items:center;width:calc(100% + 20px);margin-inline:-10px;text-align:left;background:none;padding:8px 10px;overflow-wrap:anywhere}
+.list .r{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 12px;align-items:center}.out{background:none;color:var(--mute);width:44px;padding:0;font-size:22px;font-weight:400}.out:hover{color:var(--red)}.two2{display:flex;gap:2px}#fixlist li.x{grid-template-columns:minmax(0,1fr) auto 44px;align-items:center}
 .list .it:hover{background:var(--soft)}
 .list .it::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c,var(--line))}
 .list small{grid-column:2;color:var(--mute);font-weight:400;font-size:14px}
@@ -221,7 +222,7 @@ dialog form{display:grid;gap:16px}
   <label>Art<select id="e-typ"><option value="need">Notwendig</option><option value="fun">Spaß</option><option value="in">Einnahme</option></select></label></div>
   <p id="e-err" class="neg" role="alert" hidden></p>
   <button class="main" id="e-ok"></button>
-  <div class="chips"><button type="button" id="e-quick">Als Schnelltaste</button><button type="button" id="e-del">Löschen</button><button type="button" id="e-x">Abbrechen</button></div>
+  <div class="chips"><button type="button" id="e-quick">Als Schnelltaste</button><button type="button" id="e-del">Austragen</button><button type="button" id="e-x">Abbrechen</button></div>
 </form></dialog>
 <dialog id="idlg" aria-labelledby="i-h"><form id="iform">
   <h2 id="i-h"></h2>
@@ -249,7 +250,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* G: Einstellungen für beide, P: je Person. S, E und C zeigen immer die gewählte Ansicht (Person a, b oder all). */
-const DG={startDay:1,cur:'EUR',names:{a:'Person 1',b:'Person 2'},cats:['Essen','Einkauf','Unterwegs','Freizeit','Sonstiges'],types:{Freizeit:'fun'}},DP={budget:0,income:[],fixed:[],quick:[]};
+const DG={startDay:1,cur:'EUR',names:{a:'Person 1',b:'Person 2'},cats:['Essen','Einkauf','Wohnung','Unterwegs','Freizeit','Sonstiges'],types:{Freizeit:'fun'}},DP={budget:0,income:[],fixed:[],quick:[]};
 const only=(o,d)=>Object.fromEntries(Object.keys(d).map(k=>[k,structuredClone(o?.[k]??d[k])]));
 let G=only({},DG),P={a:only({},DP),b:only({},DP)},allE=[],allC=[],who='a';
 try{const w=localStorage.getItem('kassensturz-person');if(['a','b','all'].includes(w))who=w}catch{}
@@ -475,7 +476,7 @@ function head(p,r){
   $('meter').innerHTML=seg('need',r.spent-fun,mx)+seg('fun',fun,mx);$('budt').textContent=money(r.spent)+' von '+money(B)+' Budget ausgegeben';
 }
 /* ---- Umsätze der Bank bestätigen ---- */
-const SHOPS=[['Einkauf',/\b(rewe|edeka|aldi|lidl|penny|netto|kaufland|dm.drogerie|rossmann|spar|billa|hofer)\b/],['Unterwegs',/\b(db vertrieb|deutsche bahn|bvg|mvg|hvv|öbb|aral|shell|esso|jet|total|uber|tankstelle)\b/],['Essen',/\b(restaurant|café|cafe|bäcker\w*|mcdonald\W?s|burger king|lieferando|pizza\w*)\b/],['Freizeit',/\b(netflix|spotify|kino|steam|playstation|disney\W?plus)\b/]];
+const SHOPS=[['Wohnung',/\b(ikea|obi|hornbach|bauhaus|toom|stadtwerke|hausverwaltung|miete|strom)\b/],['Einkauf',/\b(rewe|edeka|aldi|lidl|penny|netto|kaufland|dm.drogerie|rossmann|spar|billa|hofer)\b/],['Unterwegs',/\b(db vertrieb|deutsche bahn|bvg|mvg|hvv|öbb|aral|shell|esso|jet|total|uber|tankstelle)\b/],['Essen',/\b(restaurant|café|cafe|bäcker\w*|mcdonald\W?s|burger king|lieferando|pizza\w*)\b/],['Freizeit',/\b(netflix|spotify|kino|steam|playstation|disney\W?plus)\b/]];
 const txMe=()=>store.me||who,mine=f=>scoped(txMe(),f),fits=(t,x)=>{const n=(x.name||'').trim().toLowerCase();return x.cents===Math.abs(t.cents)&&t.currency===S.cur||n.length>3&&(t.name+' '+t.info).toLowerCase().includes(n)};
 /* Monate, für die diese feste Einnahme noch fehlt: erst der Monat des Datums, dann der nächste, dann der vorige */
 const openFor=(i,d)=>{const p=periodOf(d);return[p,periodOf(shift(p.to,1)),periodOf(shift(p.from,-1))].filter(q=>!C.some(c=>c.from===q.from)&&pending(q).some(x=>x.id===i.id))};
@@ -643,17 +644,17 @@ function month(p,r){
   /* Einnahmen */
   const es=inP(p),got=es.filter(e=>e.k==='in');
   $('inc').innerHTML=(r.closed?[]:pending(p)).map(i=>'<div class="inc"><div>'+esc(i.name||'Einnahme')+' <b class="num">'+esc(money(i.cents))+'</b>'+(all?'<small>Noch nicht bestätigt, '+esc(G.names[P.a.income.some(x=>x.id===i.id)?'a':'b'])+'</small></div>':'</div><button class="link" data-i="'+esc(i.id)+'">Anderer Betrag</button><form class="when" data-got="'+esc(i.id)+'"><input type="date" required aria-label="'+esc((i.name||'Einnahme')+' gekommen am')+'" value="'+(incD[i.id+p.from]??incDay(i,p))+'"><button class="main">Ist da</button></form>')+'</div>').join('')
-    +got.map(e=>'<div class="inc"><div>'+esc(e.n||'Einnahme')+' <b class="num">'+esc(money(e.cents))+'</b><small class="ok">'+(all?esc(G.names[own(e)])+': gekommen am ':'Gekommen am ')+fmt(e.d,{day:'numeric',month:'long'})+'</small></div><button data-e="'+esc(e.id)+'">Ändern</button></div>').join('')
+    +got.map(e=>'<div class="inc"><div>'+esc(e.n||'Einnahme')+' <b class="num">'+esc(money(e.cents))+'</b><small class="ok">'+(all?esc(G.names[own(e)])+': gekommen am ':'Gekommen am ')+fmt(e.d,{day:'numeric',month:'long'})+'</small></div><span class="two2"><button data-e="'+esc(e.id)+'">Ändern</button>'+out(e.id,e.n||'Einnahme')+'</span></div>').join('')
     ||'<p class="mute">'+(all?'Noch keine Einnahmen in diesem Monat.':'Trag dein Gehalt einmal unter <a href="#einnahmen">Feste Einnahmen</a> ein. Danach gibst du hier nur noch an, wann es gekommen ist.')+'</p>';
   const fx=S.fixed.filter(x=>x.cents>0),fd=fixDays(p);
   $('fixsum').innerHTML=r.fixed?'Zusammen <b class="num">'+esc(money(r.fixed))+'</b>. Schon abgezogen, du musst nichts tun.':all?'Noch keine Fixkosten.':'Trag Miete und Abos einmal unter <a href="#fixkosten">Fixkosten</a> ein. Sie werden dann von selbst abgezogen.';
-  $('fixlist').innerHTML=r.closed?'<li class="mute">Der Monat ist abgeschlossen.</li>':fx.map(x=>'<li><span>'+esc(x.name||'Fixkosten')+'</span><span class="num">'+esc(money(x.cents))+'</span>'+(fd.has(x.id)?'<small>Abgebucht am '+fmt(fd.get(x.id),{day:'numeric',month:'long'})+'</small>':'')+'</li>').join('');
+  $('fixlist').innerHTML=r.closed?'<li class="mute">Der Monat ist abgeschlossen.</li>':fx.map(x=>'<li'+(all?'':' class="x"')+'><span>'+esc(x.name||'Fixkosten')+'</span><span class="num">'+esc(money(x.cents))+'</span>'+(all?'':'<button class="out" data-fx="'+esc(x.id)+'" aria-label="'+esc((x.name||'Fixkosten')+' austragen')+'">×</button>')+(fd.has(x.id)?'<small>Abgebucht am '+fmt(fd.get(x.id),{day:'numeric',month:'long'})+'</small>':'')+'</li>').join('');
   /* Buchungen */
   $('filter').innerHTML=[['all','Alle'],['need','Notwendig'],['fun','Spaß']].map(([k,n])=>'<button data-f="'+k+'" aria-pressed="'+(k===filt)+'">'+n+'</button>').join('');
   const s=$('search').value.trim().toLowerCase(),ls=es.filter(e=>e.k!=='in'&&(filt==='all'||typeOf(e)===filt)&&(!s||((e.n||'')+' '+e.c).toLowerCase().includes(s)));
   let day='';
   $('list').innerHTML=ls.map(e=>{const hd=e.d!==day?'<li class="day">'+(e.d===today()?'Heute':fmt(e.d,{weekday:'long',day:'numeric',month:'long'}))+'</li>':'';day=e.d;const t=typeOf(e);
-    return hd+'<li><button class="it" style="--c:'+TC[t]+'" data-e="'+esc(e.id)+'"><span>'+esc(e.n||(t==='in'?'Einnahme':e.c))+'</span><span class="num">'+esc(t==='in'?signed(e.cents):money(e.cents))+'</span><small>'+by(e)+(t==='in'?'Einnahme':esc((e.n?e.c+', ':'')+TN[t]))+'</small></button></li>'}).join('')||'<li class="mute">'+(s||filt!=='all'?'Nichts gefunden.':'Noch keine Ausgaben in diesem Monat.')+'</li>';
+    return hd+'<li class="r"><button class="it" style="--c:'+TC[t]+'" data-e="'+esc(e.id)+'"><span>'+esc(e.n||(t==='in'?'Einnahme':e.c))+'</span><span class="num">'+esc(t==='in'?signed(e.cents):money(e.cents))+'</span><small>'+by(e)+(t==='in'?'Einnahme':esc((e.n?e.c+', ':'')+TN[t]))+'</small></button>'+out(e.id,e.n||e.c)+'</li>'}).join('')||'<li class="mute">'+(s||filt!=='all'?'Nichts gefunden.':'Noch keine Ausgaben in diesem Monat.')+'</li>';
   $('filter').hidden=$('search').hidden=es.length<8&&!s&&filt==='all';
 }
 /* Vorschlag für das Datum: derselbe Tag wie beim letzten Mal, höchstens heute */
@@ -671,6 +672,7 @@ function fixOf(rows){
     const f=S.fixed.find(x=>{const n=(x.name||'').trim().toLowerCase();return x.cents===-t.cents&&n.length>2&&low.includes(n)&&!used.has(x.id+q)});if(f){used.add(f.id+q);m.set(t.id,f)}}
   return m;
 }
+const out=(id,n)=>'<button class="out" data-out="'+esc(id)+'" aria-label="'+esc(n+' austragen')+'">×</button>';
 function moreSum(){const d=$('date').value;$('moresum').textContent=TN[typ]+', '+(!d||d===today()?'heute':fmt(d))}
 function drawForm(){
   moreSum();
@@ -770,7 +772,11 @@ function openDlg(e,inc){
   if(!fix){$('e-cat').innerHTML=opts(e.c||S.cats[0]);$('e-typ').value=typeOf(e)}
   $('dlg').showModal();
 }
+async function takeOut(e){if(lockE(e,eff(e)))return toast(LOCK);const{id,...v}=e;if(await write('del','entries',id))toast((e.n||e.c||'Einnahme')+' '+money(e.cents)+' ausgetragen','Rückgängig',()=>write('put','entries',id,v))}
+$('fixlist').onclick=ev=>{const b=ev.target.closest('[data-fx]'),i=b?S.fixed.findIndex(x=>x.id===b.dataset.fx):-1;if(i<0)return;const w=who,[g]=S.fixed.splice(i,1);standardsStale=true;saveS();render();
+  toast((g.name||'Fixkosten')+' ausgetragen, gilt für alle offenen Monate','Rückgängig',()=>{if(who!==w)setWho(w);S.fixed.splice(i,0,g);standardsStale=true;saveS();render()})};
 for(const i of['list','inc'])$(i).onclick=ev=>{
+  const o=ev.target.closest('[data-out]'),oe=o&&E.find(x=>x.id===o.dataset.out);if(oe)return takeOut(oe);
   const n=ev.target.closest('[data-i]'),inc=n&&S.income.find(x=>x.id===n.dataset.i);if(inc)return openDlg(null,inc);
   const b=ev.target.closest('[data-e]'),e=b&&E.find(x=>x.id===b.dataset.e);if(!e)return;
   if(lockE(e,eff(e)))return toast(LOCK);openDlg(e)};
@@ -817,7 +823,7 @@ $('conns').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;
     else{const{added}=await api('bank/sync','POST');await store.txs();toast(added?added+(added===1?' neuer Umsatz':' neue Umsätze'):'Nichts Neues')}}catch(e){toast(e.message)}
   bankLoad()};
 $('e-x').onclick=()=>$('dlg').close();
-$('e-del').onclick=async()=>{const e=E.find(x=>x.id===editId);$('dlg').close();if(!e)return;const{id,...v}=e;if(await write('del','entries',id))toast('Gelöscht','Rückgängig',()=>write('put','entries',id,v))};
+$('e-del').onclick=()=>{const e=E.find(x=>x.id===editId);$('dlg').close();if(e)takeOut(e)};
 $('e-quick').onclick=async()=>{const c=cents($('e-amount').value),t=$('e-typ').value;if(!(c>0)||t==='in')return;S.quick.push({id:uid(),name:$('e-name').value.trim(),cents:c,cat:$('e-cat').value,w:t});$('dlg').close();if(await saveS())toast('Schnelltaste angelegt')};
 
 const V=$('v-standards');

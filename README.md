@@ -2,9 +2,19 @@
 
 Ausgaben zu zweit erfassen, Einnahmen bestätigen, Monat abschließen.
 
-Die App ist eine einzige Datei: `index.html`. Ohne Server speichert sie im Browser. Mit dem Server in `worker.js` holt sie zusätzlich die Umsätze eurer Banken ab, und ihr bestätigt sie nur noch.
+Die App ist eine einzige Datei: `index.html`. Sie speichert im Browser, auf claude.ai im gemeinsamen Speicher der App.
 
-## So funktioniert der Bankabruf
+## Umsätze aus einer Bankdatei holen
+
+1. Im Online-Banking die Umsätze als CSV herunterladen.
+2. In der App unter **Monat** auf **Umsätze aus Bankdatei holen** tippen und die Datei auswählen.
+3. Jeden Umsatz bestätigen, ändern oder ignorieren. Schon geholte Umsätze erscheinen nicht noch einmal.
+
+Ein Server ist dafür nicht nötig.
+
+## Optional: automatischer Bankabruf
+
+Mit dem Server in `worker.js` kommen die Umsätze von selbst. Dafür sind die Schritte unter „Einrichten“ nötig.
 
 - Der Server läuft auf Cloudflare und holt viermal am Tag gebuchte Umsätze über [Enable Banking](https://enablebanking.com).
 - Er kann nur lesen. Überweisungen sind nicht eingebaut.

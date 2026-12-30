@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kassensturz</title>
-<meta name="claude:search" content="Ausgaben-Tracker auf Deutsch für zwei Personen. Jede Person erfasst Ausgaben als notwendig oder Spaß, bestätigt Einnahmen mit Datum und schließt den Monat mit einer eigenen Bilanz ab. Dazu gibt es eine gemeinsame Bilanz. Helle Karten auf zartem Lila mit großem Restbetrag. Auch: Haushaltsbuch, Budget-App, expense tracker.">
+<meta name="claude:search" content="Ausgaben-Tracker auf Deutsch für zwei Personen. Jede Person erfasst Ausgaben als notwendig oder Spaß, bestätigt Einnahmen mit Datum und schließt den Monat mit einer eigenen Bilanz ab. Dazu gibt es eine gemeinsame Bilanz. Umsätze lassen sich aus der CSV-Datei der Bank holen und einzeln bestätigen. Helle Karten auf zartem Lila mit großem Restbetrag. Auch: Haushaltsbuch, Budget-App, expense tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -38,6 +38,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg)}
 #txlist li:first-child{border:0;padding-top:0}#txlist b.num{font-size:18px}#txlist .chips{grid-column:1/-1;margin-top:6px}
 #txlist .sug{grid-column:1/-1;display:flex;align-items:center;gap:7px}#txlist .sug::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .conn{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+#i-ex li{display:flex;justify-content:space-between;gap:14px;padding-block:8px;overflow-wrap:anywhere}#i-ex b{white-space:nowrap;flex:none}
 /* Karten */
 main{padding-bottom:110px;display:grid;gap:16px}
 .card{background:var(--card);border-radius:20px;padding:22px;display:grid;gap:16px;align-content:start}
@@ -131,6 +132,7 @@ dialog form{display:grid;gap:16px}
             <label><span id="dlabel" style="font-size:14px;font-weight:600;color:var(--mute)"></span><input id="date" type="date"></label>
             <button class="main">Speichern</button>
           </form>
+          <button id="imp" type="button">Umsätze aus Bankdatei holen</button>
         </section>
       </div>
       <div class="col">
@@ -197,6 +199,14 @@ dialog form{display:grid;gap:16px}
   <p id="e-err" class="neg" role="alert" hidden></p>
   <button class="main" id="e-ok"></button>
   <div class="chips"><button type="button" id="e-quick">Als Schnelltaste</button><button type="button" id="e-del">Löschen</button><button type="button" id="e-x">Abbrechen</button></div>
+</form></dialog>
+<dialog id="idlg" aria-labelledby="i-h"><form id="iform">
+  <h2 id="i-h"></h2>
+  <p id="i-help" class="mute">Lade im Online-Banking deine Umsätze als CSV herunter und wähl die Datei hier aus. Gespeichert wird erst, wenn du auf Übernehmen tippst.</p>
+  <label>Datei der Bank<input id="i-file" type="file" accept=".csv,.txt,text/csv,text/plain,application/vnd.ms-excel"></label>
+  <p id="i-err" class="neg" role="alert" hidden></p>
+  <div id="i-res" class="col" hidden><label>Umsätze ab<input id="i-from" type="date"></label><p id="i-sum" role="status"></p><ul id="i-ex" class="list"></ul></div>
+  <button id="i-go" class="main">Übernehmen</button><button type="button" id="i-x">Abbrechen</button>
 </form></dialog>
 <dialog id="tdlg" aria-labelledby="t-h"><form id="tform">
   <h2 id="t-h">Umsatz übernehmen</h2><p id="t-info" class="mute" style="overflow-wrap:anywhere"></p>
@@ -285,7 +295,7 @@ const left=r=>r.got-r.fixed-r.spent;
 
 /* ---- Speicher: in der App auf claude.ai für alle, die mitarbeiten dürfen, sonst im Browser ---- */
 function localStore(){
-  const K='kassensturz',L={settings:[],entries:[],closings:[]};
+  const K='kassensturz',L={settings:[],entries:[],closings:[],imports:[]};
   const rd=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}};
   const all=k=>Object.entries(rd()[k]||{}).map(([id,v])=>({id,...v}));
   const wr=f=>{const d=rd();f(d);localStorage.setItem(K,JSON.stringify(d));for(const k in L)L[k].forEach(g=>g(all(k)))};
@@ -329,7 +339,7 @@ async function httpStore(){
 }
 const chain={};
 function write(op,k,id,v){
-  const key=k+id,job=(chain[key]||Promise.resolve()).then(()=>op==='put'?store.put(k,id,v):store.del(k,id));
+  const key=k+id,job=(chain[key]||Promise.resolve()).then(()=>op==='put'?store.put(k,id,typeof v==='function'?v():v):store.del(k,id));
   chain[key]=job.catch(()=>{});
   return job.then(()=>true,e=>{toast(e?.code==='quota_exceeded'?'Speicher voll. Nicht gespeichert.':'Nicht gespeichert. Prüfe deine Verbindung und versuch es noch einmal.');return false});
 }
@@ -357,6 +367,7 @@ async function boot(hot){
       saved={main:m?JSON.stringify(G):'',a:JSON.stringify(P.a),b:JSON.stringify(P.b)};loaded.settings=true;standardsStale=true;render()},fail);
     store.watch('closings','',a=>{allC=a.sort((x,y)=>y.from.localeCompare(x.from));loaded.closings=true;render()},fail);
     watchEntries(shift(today(),-31));
+    if(!store.me)store.watch('imports','',a=>{imp=a;loaded.imports=true;const o=['a','b'].flatMap(impRows);if(o.length)watchEntries(o.map(t=>t.date).sort()[0]);render()},()=>{});
   }catch(e){clearTimeout(slow);fail(e)}
 }
 
@@ -399,11 +410,32 @@ function head(p,r){
 }
 /* ---- Umsätze der Bank bestätigen ---- */
 const SHOPS=[['Einkauf',/\b(rewe|edeka|aldi|lidl|penny|netto|kaufland|dm.drogerie|rossmann|spar|billa|hofer)\b/],['Unterwegs',/\b(db vertrieb|deutsche bahn|bvg|mvg|hvv|öbb|aral|shell|esso|jet|total|uber|tankstelle)\b/],['Essen',/\b(restaurant|café|cafe|bäcker\w*|mcdonald\W?s|burger king|lieferando|pizza\w*)\b/],['Freizeit',/\b(netflix|spotify|kino|steam|playstation|disney\W?plus)\b/]];
-const mine=f=>scoped(store.me,f),fits=(t,x)=>{const n=(x.name||'').trim().toLowerCase();return x.cents===Math.abs(t.cents)&&t.currency===S.cur||n.length>3&&(t.name+' '+t.info).toLowerCase().includes(n)};
+const txMe=()=>store.me||who,mine=f=>scoped(txMe(),f),fits=(t,x)=>{const n=(x.name||'').trim().toLowerCase();return x.cents===Math.abs(t.cents)&&t.currency===S.cur||n.length>3&&(t.name+' '+t.info).toLowerCase().includes(n)};
 /* Monate, für die diese feste Einnahme noch fehlt: erst der Monat des Datums, dann der nächste, dann der vorige */
 const openFor=(i,d)=>{const p=periodOf(d);return[p,periodOf(shift(p.to,1)),periodOf(shift(p.from,-1))].filter(q=>!C.some(c=>c.from===q.from)&&pending(q).some(x=>x.id===i.id))};
-function suggest(t){return mine(()=>{
-  const e={d:t.date,cents:Math.abs(t.cents),k:t.cents>0?'in':'out',who:store.me,n:(t.name||t.info||'Umsatz').slice(0,80),c:'',w:''};
+/* Geholte Bankdateien: je Import Dokumente mit höchstens 100 Umsätzen. Offene Zeilen haben kein s, erledigte behalten nur id und s.
+   over: eigene Änderungen, die noch nicht gespeichert sind. dup: Umsatz, der zu einer Buchung von Hand passt. */
+let imp=[],over={},dup=new Map();
+const impRows=w=>imp.filter(d=>own(d)===w).flatMap(d=>d.tx.map(x=>({...(over[x.id]||x),doc:d.id}))).filter(x=>!x.s).sort((x,y)=>y.date.localeCompare(x.date));
+function findDup(){
+  dup=new Map();if(store.me||who==='all')return;
+  const used=new Set(imp.flatMap(d=>d.tx.map(x=>(over[x.id]||x).m)));
+  for(const t of T){const e=E.find(e=>!used.has(e.id)&&!e.id.startsWith('tx-')&&e.cents===Math.abs(t.cents)&&(e.k==='in')===(t.cents>0)&&e.d>=shift(t.date,-5)&&e.d<=shift(t.date,1));if(e){used.add(e.id);dup.set(t.id,e)}}
+}
+async function impAct(t,what,e){
+  const{doc,...row}=t,v=what==='undo'?row:{id:t.id,s:what==='skip'?'skip':'done',...(what==='skip'&&dup.has(t.id)?{m:dup.get(t.id).id}:{})},eid='tx-'+t.id;
+  const with_=()=>{const{id,...d}=imp.find(d=>d.id===doc);return{...d,tx:d.tx.map(x=>over[x.id]||x)}};
+  over[t.id]=v;render();
+  let ok=what!=='confirm'||await write('put','entries',eid,{...e,t:Date.now()}),sent;
+  if(ok){ok=await write('put','imports',doc,()=>sent=with_());if(ok)imp=imp.map(d=>d.id===doc?{...sent,id:doc}:d);else if(what==='confirm')await write('del','entries',eid)}
+  if(over[t.id]===v)delete over[t.id];
+  if(ok&&what==='undo')ok=await write('del','entries',eid);
+  render();if(!ok)throw new Error();
+}
+const act=(t,what,e)=>store.me?store.act(t,what,e):impAct(t,what,e);
+function suggest(t){const r=guess(t),q=dup.get(t.id);return q&&!r.fix?{...r,fix:q,text:'Schon eingetragen: '+(q.n||q.c||'Einnahme')+' am '+fmt(q.d)}:r}
+function guess(t){return mine(()=>{
+  const e={d:t.date,cents:Math.abs(t.cents),k:t.cents>0?'in':'out',who:txMe(),n:(t.name||t.info||'Umsatz').slice(0,80),c:'',w:''};
   if(t.cents>0){for(const i of S.income){const p=fits(t,i)&&openFor(i,t.date)[0];if(p)return{e:{...e,src:i.id,p:p.from,n:(i.name||e.n).slice(0,80)},text:(i.name||'Einnahme')+' für '+pname(p)}}return{e,text:'Extra-Einnahme'}}
   const f=S.fixed.find(x=>x.cents>0&&fits(t,x));if(f)return{e:{...e,c:S.cats[0],w:f.w==='fun'?'fun':'need'},fix:f,text:'Fixkosten '+(f.name||'')+', schon eingeplant'};
   const old=E.find(x=>x.k!=='in'&&(x.n||'').toLowerCase()===e.n.toLowerCase()&&S.cats.includes(x.c)),low=(t.name+' '+t.info).toLowerCase();
@@ -412,7 +444,8 @@ function suggest(t){return mine(()=>{
 const cash=t=>new Intl.NumberFormat('de-DE',{style:'currency',currency:t.currency,signDisplay:t.cents>0?'always':'auto'}).format(t.cents/100);
 let txAll=false,txNow=null;
 function txCard(){
-  const on=!!store.me&&who===store.me&&T.length>0;$('txcard').hidden=!on;if(!on)return;
+  if(!store.me){T=who==='all'?[]:impRows(who);findDup()}
+  const on=who===txMe()&&who!=='all'&&T.length>0;$('imp').hidden=!!store.me;$('txcard').hidden=!on;if(!on)return;
   $('txh').textContent=T.length===1?'1 Umsatz zu bestätigen':T.length+' Umsätze zu bestätigen';$('txmore').hidden=txAll||T.length<=5;
   $('txlist').innerHTML=(txAll?T:T.slice(0,5)).map(t=>{const s=suggest(t),fx=t.currency!==S.cur;
     return'<li><span>'+esc(t.name||t.info||'Umsatz')+'</span><b class="num">'+esc(cash(t))+'</b><small class="sug" style="--c:'+(s.e.k==='in'?TC.in:TC[s.e.w])+'">'+esc(fmt(t.date,{day:'numeric',month:'long'})+': '+s.text)+'</small>'
@@ -420,18 +453,91 @@ function txCard(){
 }
 async function txDo(t,what,e){
   if(e&&allC.some(c=>own(c)===e.who&&c.from<=(e.p||e.d)&&(e.p||e.d)<=c.to)){toast(LOCK);return false}
-  try{await store.act(t,what,e)}catch(x){toast(x.status?x.message:'Nicht gespeichert. Prüfe deine Verbindung.');if(x.status===409)store.txs().catch(()=>{});return false}
-  toast(what==='skip'?'Erledigt, nicht gebucht':e.n+' '+money(e.cents)+' bestätigt','Rückgängig',()=>store.act(t,'undo').catch(()=>toast('Das hat nicht geklappt.')));return true;
+  try{await act(t,what,e)}catch(x){toast(x.status?x.message:'Nicht gespeichert. Prüfe deine Verbindung.');if(x.status===409)store.txs().catch(()=>{});return false}
+  toast(what==='skip'?'Erledigt, nicht gebucht':e.n+' '+money(e.cents)+' bestätigt','Rückgängig',()=>act(t,'undo').catch(()=>toast('Das hat nicht geklappt.')));return true;
 }
 function txOpen(t){
   const{e}=suggest(t);txNow=t;$('t-info').textContent=[t.bank,cash(t),t.name,t.info].filter(Boolean).join(' · ');
   $('t-amount').value=t.currency===S.cur?plain(e.cents):'';$('t-date').value=e.d;$('t-name').value=e.n;$('t-err').hidden=true;
-  $('t-who').innerHTML=['a','b'].map(w=>'<option value="'+w+'">'+esc(G.names[w])+'</option>').join('');$('t-who').value=store.me;
+  $('t-who').innerHTML=['a','b'].map(w=>'<option value="'+w+'">'+esc(G.names[w])+'</option>').join('');$('t-who').value=txMe();
   $('t-cat').innerHTML=opts(e.c||S.cats[0]);$('t-typ').value=e.k==='in'?'in':e.w;
   $('t-src').innerHTML='<option value="">Extra-Einnahme</option>'+mine(()=>S.income.flatMap(i=>openFor(i,t.date).map(p=>'<option value="'+esc(i.id+'|'+p.from)+'">'+esc((i.name||'Einnahme')+' für '+pname(p))+'</option>'))).join('');
   $('t-src').value=e.src?e.src+'|'+e.p:'';txSwap();$('tdlg').showModal();
 }
-const txSwap=()=>{const i=$('t-typ').value==='in';$('t-cl').hidden=i;$('t-sl').hidden=!i||$('t-who').value!==store.me};
+const txSwap=()=>{const i=$('t-typ').value==='in';$('t-cl').hidden=i;$('t-sl').hidden=!i||$('t-who').value!==txMe()};
+/* ---- Bankdatei lesen (CSV) ---- */
+function csv(text){
+  text=text.replace(/^\uFEFF/,'').replace(/^sep=.\r?\n/i,'');
+  const head=text.slice(0,4000),sep=[';','\t',','].map(c=>[c,head.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"'&&!f.trim()){q=true;f=''}else if(c===sep){row.push(f.trim());f=''}
+    else if(c==='\n'){row.push(f.trim());out.push(row);row=[];f=''}else if(c!=='\r')f+=c}
+  if(f||row.length){row.push(f.trim());out.push(row)}
+  return out;
+}
+const norm=s=>s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
+function amountOf(s){
+  s=String(s||'').replace(/[−–]/g,'-');const neg=/^\s*-|-\s*$|^\s*\(.*\)/.test(s.replace(/[^\d.,()\-]/g,''));s=s.replace(/[^\d.,]/g,'');if(!/\d/.test(s))return NaN;
+  const m=s.match(/^(.*)[.,](\d{1,2})$/),v=m?Number(m[1].replace(/[.,]/g,'')||0)*100+Number(m[2].padEnd(2,'0')):Number(s.replace(/[.,]/g,''))*100;
+  return neg?-v:v;
+}
+function dayOf(s){
+  let m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||''),y,mo,d;if(m)[,y,mo,d]=m;else{m=/^(\d{1,2})[./](\d{1,2})[./](\d{4}|\d\d)(?!\d)/.exec(s||'');if(!m)return'';[,d,mo,y]=m;if(y.length===2)y='20'+y}
+  const x=new Date(+y,mo-1,+d);return x.getMonth()===mo-1&&x.getDate()===+d?iso(x):'';
+}
+const COL={
+  date:[/^buchungstag$/,/^buchungsdatum$/,/^buchung$/,/^bookingdate$/,/^completeddate$/,/^datum(abgeschlossen)?$/,/^date$/,/^transaktionsdatum$/,/^abschlussdatum$/,/^(valuta|wertstellung|valuedate)/],
+  amount:[/^betrag(in)?(eur|euro|chf)?$/,/^amount(eur|chf)?$/,/^umsatz(in)?(eur|euro|chf)?$/,/^brutto$/,/^gross$/,/^betrag/,/^amount/],
+  minus:[/^soll/,/^belastung/,/^debit$/,/^lastschrift$/],plus:[/^haben/,/^gutschrift/,/^credit$/],
+  payee:[/^zahlungsempfaenger/],payer:[/^zahlungspflichtige/],
+  name:[/^beguenstigter/,/^auftraggeberempfaenger/,/^auftraggeberbeguenstigter/,/^namezahlungsbeteiligter/,/^partnername$/,/^payee$/,/^empfaenger(name)?$/,/^auftraggeber(name)?$/,/^gegenpartei/,/^counterparty/,/^(name|haendler|merchant)$/,/^description$/,/^beschreibung$/,/^buchungstext$/],
+  info:[/^verwendungszweck/,/^paymentreference$/,/^(reference|referenz|betreff|notiz|buchungsdetails)$/,/^buchungstext$/],
+  state:[/^(status|state|info)$/],fee:[/^fee$/],
+};
+const find=(h,rs,after=-1)=>{for(const r of rs){const i=h.findIndex((x,j)=>j>after&&r.test(x));if(i>=0)return i}return-1};
+const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+  a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(b>>>0).toString(16).padStart(8,'0')+(a>>>0).toString(16).padStart(8,'0')};
+/* Sucht die Kopfzeile und macht aus jeder Zeile einen Umsatz. Gleiche Umsätze am selben Tag werden durchgezählt, damit ein zweiter Import nichts verdoppelt. */
+function readBank(text,w){
+  const t=csv(text);let k=null,at=-1;
+  for(let i=0;i<Math.min(t.length,40)&&!k;i++){const h=t[i].map(norm),c=Object.fromEntries(Object.keys(COL).map(n=>[n,find(h,COL[n])]));
+    if(c.date>=0&&(c.amount>=0||c.minus>=0&&c.plus>=0)){k=c;at=i;const x=[/^(waehrung|currency)$/];k.cur=find(h,x,c.amount);if(k.cur<0)k.cur=find(h,x);k.unit=/chf/i.test(t[i][c.amount]||'')?'CHF':/eur|€/i.test(t[i][c.amount]||'')?'EUR':''}}
+  if(!k)return null;
+  const seen={},out=[];let wait=0;
+  for(const r of t.slice(at+1)){
+    const g=n=>k[n]>=0?r[k[n]]||'':'',date=dayOf(g('date'));if(/vorgemerkt|ausstehend|pending|offen|storniert|abgelehnt|declined|reverted|failed/i.test(g('state'))){wait++;continue}
+    if(!date){if(/^offen$/i.test(g('date')))wait++;continue}
+    let c=k.amount>=0?amountOf(g('amount')):(Math.abs(amountOf(g('plus')))||0)-(Math.abs(amountOf(g('minus')))||0);
+    if(k.fee>=0)c-=Math.abs(amountOf(g('fee')))||0;if(!c||!Number.isFinite(c))continue;
+    let name=(k.payee>=0&&k.payer>=0?(c<0?g('payee'):g('payer')):'')||g('name'),info=g('info');
+    const cd=/(?:Auftraggeber|Empfänger): ?(.*?)(?= ?(?:Kto\/IBAN|BLZ\/BIC|Buchungstext):|$)/.exec(name);if(cd)name=cd[1]||name;
+    name=name.replace(/\s+/g,' ').trim().slice(0,80);info=(info===name?'':info).replace(/\s+/g,' ').trim().slice(0,160);
+    const cur=/^[A-Z]{3}$/.test(g('cur'))?g('cur'):k.unit||G.cur,key=[w,date,c,cur,name,info].join('|'),n=seen[key]=(seen[key]||0)+1;
+    out.push({id:hash(key+'|'+n),date,cents:c,currency:cur,name,info})}
+  return{tx:out,wait};
+}
+let bankFile=null;
+function impOpen(){bankFile=null;$('i-file').value='';$('i-res').hidden=$('i-err').hidden=true;$('i-help').hidden=false;$('i-go').disabled=true;$('i-go').textContent='Übernehmen';$('i-h').textContent='Umsätze von '+G.names[who]+' holen';$('idlg').showModal()}
+const impNew=()=>{const known=new Set(imp.flatMap(d=>d.tx.map(x=>x.id)));return bankFile.tx.filter(t=>!known.has(t.id))};
+function impShow(){
+  const all=impNew(),f=$('i-from').value,open=all.filter(t=>t.date>=f&&!lockOf(t.date)),lock=all.filter(t=>t.date>=f&&lockOf(t.date)).length,old=bankFile.tx.length-all.length,ds=bankFile.tx.map(t=>t.date).sort();
+  const n=open.length,s=(n===1?'1 neuer Umsatz':n+' neue Umsätze')+'. Die Datei reicht vom '+fmt(ds[0],{day:'numeric',month:'long',year:'numeric'})+' bis '+fmt(ds.at(-1),{day:'numeric',month:'long',year:'numeric'})+'.';
+  $('i-sum').textContent=s+(old?' '+old+' davon '+(old===1?'war':'waren')+' schon da.':'')+(lock?' '+(lock===1?'1 liegt':lock+' liegen')+' in abgeschlossenen Monaten und '+(lock===1?'bleibt':'bleiben')+' draußen.':'')+(bankFile.wait?' '+bankFile.wait+(bankFile.wait===1?' ist':' sind')+' noch nicht gebucht, hol '+(bankFile.wait===1?'ihn':'sie')+' später.':'');
+  $('i-ex').innerHTML=open.slice(0,3).map(t=>'<li><span>'+esc(fmt(t.date)+' '+(t.name||t.info||'Umsatz'))+'</span><b class="num">'+esc(cash(t))+'</b></li>').join('');
+  $('i-go').disabled=!n||n>500;$('i-go').textContent=n>500?'Zu viele, wähl ein späteres Datum':n?(n===1?'1 Umsatz':n+' Umsätze')+' übernehmen':'Nichts Neues';return open;
+}
+async function impFile(f){
+  const bad=m=>{$('i-err').textContent=m;$('i-err').hidden=false;$('i-res').hidden=true;$('i-help').hidden=false;$('i-go').disabled=true};$('i-err').hidden=true;bankFile=null;
+  if(f.size>5e6)return bad('Die Datei ist zu groß. Wähl bei der Bank einen kürzeren Zeitraum.');
+  let b;try{b=new Uint8Array(await f.arrayBuffer())}catch{return bad('Die Datei lässt sich nicht lesen. Versuch es noch einmal.')}
+  const sig=String.fromCharCode(...b.slice(0,4));if(sig==='%PDF'||sig.startsWith('PK')||sig.startsWith('\xD0\xCF'))return bad('Das ist eine '+(sig==='%PDF'?'PDF':'Excel')+'-Datei. Wähl bei der Bank das Format CSV.');
+  let text;try{text=new TextDecoder(b[0]===255&&b[1]===254?'utf-16le':'utf-8',{fatal:true}).decode(b)}catch{text=new TextDecoder('windows-1252').decode(b)}
+  const r=readBank(text,who);if(!r||!r.tx.length)return bad(r?'In der Datei stehen keine gebuchten Umsätze.':'Dieses Dateiformat kenne ich noch nicht. Nimm bei der Bank den Export der Umsätze als CSV.');
+  bankFile=r;const p=periodOf(today()),q=periodOf(shift(p.from,-1)),used=E.some(e=>e.d>=q.from&&e.d<=q.to),last=imp.filter(d=>own(d)===who&&d.from).sort((x,y)=>y.at-x.at)[0];
+  $('i-from').value=last?last.from:used&&!lockOf(q.from)?q.from:p.from;$('i-help').hidden=true;$('i-res').hidden=false;impShow();
+}
 /* ---- Bankverbindung ---- */
 const BANKMSG={ok:'Bank verbunden',abgebrochen:'Die Freigabe wurde abgebrochen.',leer:'Die Bank hat kein Konto freigegeben. Verknüpfe es zuerst bei Enable Banking.',fehler:'Die Verbindung hat nicht geklappt. Versuch es noch einmal.',ungueltig:'Diese Freigabe ist abgelaufen. Starte sie neu.'};
 function bankNote(){const m=BANKMSG[new URLSearchParams(location.search).get('bank')];if(m){toast(m);history.replaceState(null,'',location.pathname+location.hash)}}
@@ -580,6 +686,12 @@ $('eform').onsubmit=async ev=>{ev.preventDefault();
 $('txmore').onclick=()=>{txAll=true;txCard()};
 $('txlist').onclick=async ev=>{const b=ev.target.closest('[data-x]'),t=b&&T.find(x=>x.id===b.parentNode.dataset.id);if(!t)return;
   if(b.dataset.x==='edit')return txOpen(t);b.disabled=true;if(!await(b.dataset.x==='skip'?txDo(t,'skip'):txDo(t,'confirm',suggest(t).e)))b.disabled=false};
+$('imp').onclick=()=>loaded.imports?impOpen():toast('Einen Moment, die Daten laden noch.');
+$('i-file').onchange=()=>{const f=$('i-file').files[0];if(f)impFile(f)};$('i-from').onchange=()=>{if(bankFile&&$('i-from').value)impShow()};$('i-x').onclick=()=>$('idlg').close();
+$('iform').onsubmit=async ev=>{ev.preventDefault();if(!bankFile||$('i-go').disabled)return;const a=impShow(),at=Date.now(),from=$('i-from').value;$('i-go').disabled=true;
+  if(a.length)watchEntries(a.map(t=>t.date).sort()[0]);
+  for(let i=0;i<a.length;i+=100)if(!await write('put','imports',who+'_'+at+'_'+i/100,{who,at,from,tx:a.slice(i,i+100)})){$('i-go').disabled=false;return}
+  $('idlg').close();txAll=false;toast((a.length===1?'1 Umsatz wartet':a.length+' Umsätze warten')+' auf deine Bestätigung');scrollTo(0,0)};
 $('t-typ').onchange=$('t-who').onchange=txSwap;$('t-x').onclick=()=>$('tdlg').close();
 $('tform').onsubmit=async ev=>{ev.preventDefault();
   const c=cents($('t-amount').value),d=$('t-date').value,k=$('t-typ').value,[src,p]=($('t-sl').hidden?'':$('t-src').value).split('|');

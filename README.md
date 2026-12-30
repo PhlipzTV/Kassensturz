@@ -17,7 +17,7 @@ Passwörter, Schlüssel und Kontonummern gehören nur in die Seiten von Cloudfla
 
 ### 1. Datenbank anlegen
 
-1. Im [Cloudflare-Dashboard](https://dash.cloudflare.com) unter **Storage & Databases > D1** eine Datenbank mit dem Namen `kassensturz` anlegen.
+1. Im [Cloudflare-Dashboard](https://dash.cloudflare.com) unter **Storage & Databases > D1** eine Datenbank mit dem Namen `kassensturz` anlegen. Bei **Specify jurisdiction** die **European Union** wählen, das geht später nicht mehr.
 2. Die Datenbank-ID kopieren und in `wrangler.jsonc` bei `database_id` eintragen. Die ID ist kein Geheimnis. Die Tabellen legt der Server selbst an.
 
 ### 2. Server anlegen

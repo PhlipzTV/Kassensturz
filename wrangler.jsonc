@@ -4,7 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
-  "d1_databases": [{ "binding": "DB", "database_name": "kassensturz", "database_id": "HIER-DATENBANK-ID-EINTRAGEN" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "kassensturz", "database_id": "436d6152-22be-4692-8c50-d64a69e7750f" }],
   // Viermal am Tag, so oft erlauben es viele Banken ohne Anwesenheit
   "triggers": { "crons": ["15 4,10,15,20 * * *"] },
   "keep_vars": true,

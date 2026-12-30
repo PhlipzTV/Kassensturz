@@ -4,6 +4,10 @@ Ausgaben zu zweit erfassen, Einnahmen bestätigen, Monat abschließen.
 
 Die App ist eine einzige Datei: `index.html`. Sie speichert im Browser, auf claude.ai im gemeinsamen Speicher der App.
 
+## Rechner
+
+Unter **Rechner** seht ihr, was im Monat übrig bleibt, wenn sich eine Rate ändert, wegfällt oder dazukommt. Erst mit **In meine Fixkosten übernehmen** wird etwas gespeichert.
+
 ## Umsätze aus einer Bankdatei holen
 
 1. Im Online-Banking die Umsätze als CSV herunterladen.

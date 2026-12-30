@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kassensturz</title>
-<meta name="claude:search" content="Ausgaben-Tracker auf Deutsch für zwei Personen. Jede Person erfasst Ausgaben als notwendig oder Spaß, bestätigt Einnahmen mit Datum und schließt den Monat mit einer eigenen Bilanz ab. Dazu gibt es eine gemeinsame Bilanz. Umsätze lassen sich aus der CSV-Datei der Bank holen und einzeln bestätigen. Helle Karten auf zartem Lila mit großem Restbetrag. Auch: Haushaltsbuch, Budget-App, expense tracker.">
+<meta name="claude:search" content="Ausgaben-Tracker auf Deutsch für zwei Personen. Jede Person erfasst Ausgaben als notwendig oder Spaß, bestätigt Einnahmen mit Datum und schließt den Monat mit einer eigenen Bilanz ab. Dazu gibt es eine gemeinsame Bilanz. Umsätze lassen sich aus der CSV-Datei der Bank holen und einzeln bestätigen. Ein Rechner zeigt, was eine neue oder geänderte Rate im Monat ausmacht. Helle Karten auf zartem Lila mit großem Restbetrag. Auch: Haushaltsbuch, Budget-App, expense tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -54,6 +54,10 @@ main{padding-bottom:110px;display:grid;gap:16px}
 .tiles svg{grid-row:1/3;width:44px;height:44px;padding:11px;border-radius:14px;background:var(--soft);fill:none;stroke:var(--link);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tiles b{font-size:17px;align-self:end}.tiles small{grid-column:2;font-size:14px;color:var(--mute);align-self:start}.tiles a::after{content:'';grid-area:1/3/3/4;width:9px;height:9px;margin-right:4px;border:solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .tiles .todo small{color:var(--ink);font-weight:600}.tiles .todo small::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--fun);margin-right:7px}.tiles a:hover b{text-decoration:underline}
+.btn2{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:var(--card);color:var(--link);font-weight:600;text-decoration:none;text-align:center;padding:6px 16px}.btn2:hover{background:var(--line)}
+[data-p]>button,#simend button{background:var(--card);color:var(--link);min-height:48px;border-radius:14px}
+#simres{position:sticky;top:8px;z-index:2;gap:8px;box-shadow:0 6px 20px #0002}#simres strong{display:block;font-size:clamp(34px,8vw,48px);line-height:1.15;font-weight:800;letter-spacing:-.02em}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:2px 12px;align-items:center;overflow-wrap:anywhere}.sim.n{grid-template-columns:minmax(0,1fr) 120px 44px;gap:8px}.sim small{display:block;color:var(--mute);font-size:14px}.sim .amt{text-align:right}.sim.n button{padding:0;font-size:20px}.sim .ch{border-color:var(--fun)}
 #crumb{display:grid;gap:2px;margin-bottom:14px}#crumb a{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:fit-content;font-weight:600;text-decoration:none}#crumb h2{font-size:26px;outline:0}
 .meter{display:flex;gap:3px;height:22px;border-radius:11px;overflow:hidden;background:var(--soft)}
 .meter i{display:block}.need{background:var(--need)}.fun{background:var(--fun)}
@@ -142,14 +146,25 @@ dialog form{display:grid;gap:16px}
           </form>
   </section></div>
 
+  <div data-p="einkommen" class="col" hidden>
+    <section class="card"><div id="inc" class="col"></div></section>
+    <button id="extra" type="button" class="solo2">Andere Einnahme eintragen</button><a class="btn2 solo2" href="#einnahmen">Feste Einnahmen bearbeiten</a>
+  </div>
   <div data-p="fix" class="col" hidden>
-    <section class="card"><h2>Einnahmen</h2><div id="inc" class="col"></div></section>
-    <section class="card" id="fixbox"><h2>Fixkosten</h2><p id="fixsum" class="mute"></p><ul id="fixlist" class="list"></ul></section>
+    <section class="card"><p id="fixsum" class="mute"></p><ul id="fixlist" class="list"></ul></section>
+    <a class="btn2 solo2" href="#fixkosten">Fixkosten bearbeiten</a><a class="btn2" href="#rechner">Ausrechnen, was eine neue Rate ändert</a>
+  </div>
+  <div data-p="rechner" class="col" hidden>
+    <section class="card" id="simres" role="status"><div><span class="mute" id="sim-l"></span><strong id="sim-v" class="num"></strong><span id="sim-d"></span></div><p id="sim-f" class="mute"></p></section>
+    <section class="card" id="simbox"><p class="mute">Ändere einen Betrag oder füg eine Rate dazu. 0 heißt, sie fällt weg. Hier wird nur gerechnet, gespeichert wird nichts.</p>
+      <div id="simrows" class="col"></div><button id="simadd" type="button">Neue Rate dazu</button>
+      <label>Einnahmen im Monat<input id="siminc" inputmode="decimal" autocomplete="off"></label></section>
+    <div id="simend" class="col"><button id="simreset" type="button">Zurücksetzen</button><button id="simsave" type="button">In meine Fixkosten übernehmen</button><p id="simnote" class="mute">Übernehmen gilt sofort für alle Monate, die noch nicht abgeschlossen sind.</p></div>
   </div>
 
   <div data-p="buchungen" class="col" hidden><section class="card">
-    <div id="filter" class="chips" role="group" aria-label="Buchungen filtern"></div>
-    <input id="search" type="search" placeholder="Suchen" aria-label="Buchungen durchsuchen">
+    <div id="filter" class="chips" role="group" aria-label="Ausgaben filtern"></div>
+    <input id="search" type="search" placeholder="Suchen" aria-label="Ausgaben durchsuchen">
     <ul id="list" class="list"></ul></section></div>
 
   <div data-p="bank" class="col" hidden>
@@ -166,7 +181,7 @@ dialog form{display:grid;gap:16px}
 
   <div data-p="abschluss" class="col" hidden>
     <section class="card"><h2 id="balh"></h2>
-      <table><thead><tr><th></th><th>Fixmonat</th><th>Ist</th><th>Differenz</th></tr></thead><tbody id="bal"></tbody></table>
+      <table><thead><tr><th></th><th>Geplant</th><th>Wirklich</th><th>Differenz</th></tr></thead><tbody id="bal"></tbody></table>
       <p id="verdict"></p><div id="closebox" class="note"></div></section>
     <section class="card"><h2>Abgeschlossene Monate</h2><ul id="hist" class="list"></ul></section>
   </div>
@@ -381,10 +396,10 @@ async function boot(hot){
 
 /* ---- Anzeige ---- */
 /* Seiten: Titel, wohin Zurück führt, solo = nur für eine Person, per = zeigt den Monat */
-const PAGES={start:{per:1},eintragen:{t:'Neue Buchung',solo:1},fix:{t:'Fix jeden Monat',per:1},buchungen:{t:'Buchungen',per:1},auswertung:{t:'Auswertung',per:1},bank:{t:'Bankumsätze',solo:1},abschluss:{t:'Monatsabschluss',per:1},
+const PAGES={start:{per:1},eintragen:{t:'Eintragen',solo:1},einkommen:{t:'Einnahmen',per:1},buchungen:{t:'Ausgaben',per:1},fix:{t:'Fixkosten',per:1},rechner:{t:'Rechner'},auswertung:{t:'Auswertung',per:1},bank:{t:'Bankumsätze',solo:1},abschluss:{t:'Monatsabschluss',per:1},
   einstellungen:{t:'Einstellungen'},einnahmen:{t:'Feste Einnahmen',solo:1,set:1},fixkosten:{t:'Fixkosten',solo:1,set:1},budget:{t:'Budget',solo:1,set:1},schnelltasten:{t:'Schnelltasten',solo:1,set:1},kategorien:{t:'Kategorien',set:1,both:1},allgemein:{t:'Namen und Monat',set:1,both:1},bankverbindung:{t:'Bankverbindung',solo:1,set:1}};
 const tab=()=>{const h=location.hash.slice(1);return h==='standards'?'einstellungen':Object.hasOwn(PAGES,h)?h:'start'},isSet=t=>t==='einstellungen'||!!PAGES[t].set;
-const ICON={fix:'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',buchungen:'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',auswertung:'M4 20h16M7 20v-7M12 20V5M17 20v-10',bank:'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',abschluss:'M4 7h16v13H4zM8 3v4M16 3v4M9 14l2 2 4-4',
+const ICON={einkommen:'M12 4v13M6 11l6 6 6-6M5 21h14',fix:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',rechner:'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01',buchungen:'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',auswertung:'M4 20h16M7 20v-7M12 20V5M17 20v-10',bank:'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',abschluss:'M4 7h16v13H4zM8 3v4M16 3v4M9 14l2 2 4-4',
   einnahmen:'M12 4v13M6 11l6 6 6-6M5 21h14',fixkosten:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',budget:'M12 3a9 9 0 1 0 9 9h-9z',schnelltasten:'M13 3L5 14h6l-1 7 8-11h-6z',kategorien:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',allgemein:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',bankverbindung:'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18'};
 const tile=(k,s,todo,go)=>'<a href="#'+k+'"'+(todo?' class="todo"':'')+(go?' data-go="'+esc(go)+'"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[k]+'"/></svg><b>'+PAGES[k].t+'</b><small>'+esc(s)+'</small></a>';
 /* jumped: Die Übersicht hat selbst in den offenen Vormonat geführt, Zurück geht wieder in den aktuellen Monat */
@@ -402,16 +417,36 @@ function render(){
   $('duo1').hidden=!all;
   const p=cur(),r=calc(p);if(all)duo(r);$('pname').textContent=pname(p);$('next').disabled=p.to>=today();
   if(set){if(t==='einstellungen')setTiles();if(standardsStale&&!$('v-standards').contains(document.activeElement))standards()}
-  else{month(p,r);closing(p,r);if(t==='start')tiles(p,r)}
+  else{month(p,r);closing(p,r);if(t==='start')tiles(p,r);if(t==='rechner'&&!$('simbox').contains(document.activeElement))simDraw()}
+  document.querySelectorAll('.solo2').forEach(e=>e.hidden=all);
 }
 function tiles(p,r){
-  const all=who==='all',w=r.closed?[]:pending(p),n=inP(p).filter(e=>e.k!=='in').length,fx=S.income.some(i=>i.cents>0)||r.fixed,pv=periodOf(shift(periodOf(today()).from,-1)),late=!all&&p.from!==pv.from&&!lockOf(pv.from)&&inP(pv).length,over=p.to<today(),
+  const all=who==='all',w=r.closed?[]:pending(p),n=inP(p).filter(e=>e.k!=='in').length,pv=periodOf(shift(periodOf(today()).from,-1)),late=!all&&p.from!==pv.from&&!lockOf(pv.from)&&inP(pv).length,over=p.to<today(),
     fun=(r.fun||0)+(r.fixedFun||0);
-  $('tiles').innerHTML=tile('fix',!fx?'Noch nichts eingerichtet':w.length?(w.length===1?(w[0].name||'Einnahme')+': Datum fehlt noch':w.length+' Einnahmen: Datum fehlt noch'):'Alles erledigt',w.length)
-    +tile('buchungen',n?(n===1?'1 Ausgabe':n+' Ausgaben')+', zusammen '+money(r.spent):'Noch keine Ausgaben')
+  $('tiles').innerHTML=tile('einkommen',w.length?(w.length===1?(w[0].name||'Einnahme')+': Datum fehlt noch':'Bei '+w.length+' fehlt noch das Datum'):r.got?money(r.got)+' gekommen':'Noch nichts eingetragen',w.length)
+    +tile('buchungen',n?(n===1?'1 Ausgabe':n+' Ausgaben')+', zusammen '+money(r.spent):'Noch nichts eingetragen')
+    +tile('fix',r.fixed?money(r.fixed)+', schon abgezogen':'Noch nichts eingetragen')
     +tile('auswertung',all?G.names.a+' und '+G.names.b+' im Vergleich':r.fun==null?'Wohin das Geld ging':'Spaß '+money(fun)+', notwendig '+money(r.spent+r.fixed-fun))
     +(all?'':tile('bank',T.length?(T.length===1?'1 Umsatz':T.length+' Umsätze')+' zu bestätigen':store.me?'Nichts zu bestätigen':'Aus einer Bankdatei holen',T.length))
-    +tile('abschluss',late?pname(pv)+' ist noch offen':r.closed?'Abgeschlossen':over?'Kann abgeschlossen werden':'Zwischenstand ansehen',late||over&&!r.closed&&!all,late?pv.from:'');
+    +tile('abschluss',late?pname(pv)+' ist noch offen':r.closed?'Abgeschlossen':over?'Kann abgeschlossen werden':'Zwischenstand ansehen',late||over&&!r.closed&&!all,late?pv.from:'')
+    +tile('rechner','Was ändert eine neue Rate?');
+}
+/* Rechner: rechnet mit den festen Beträgen, ohne sie zu ändern. Leeres Feld = Betrag bleibt. */
+const sims={},sim=()=>sims[who]??={ch:{},inc:'',add:[]},simVal=(s,old)=>{const c=s?.trim()?cents(s):NaN;return Number.isNaN(c)?old:c};
+const simNew=()=>[...S.fixed.map(x=>({...x,cents:simVal(sim().ch[x.id],x.cents)})),...sim().add.map(x=>({id:x.id,name:x.name.trim()||'Neue Rate',cents:simVal(x.v,0),w:'need'}))];
+function simDraw(){
+  const m=sim(),nm=x=>esc(x.name||'Fixkosten')+(who==='all'?', '+esc(G.names[P.a.fixed.some(y=>y.id===x.id)?'a':'b']):'');
+  $('simrows').innerHTML=S.fixed.filter(x=>x.cents>0).map(x=>'<label class="sim"><span>'+nm(x)+'<small>jetzt '+esc(money(x.cents))+'</small></span><input class="amt" inputmode="decimal" autocomplete="off" data-s="'+esc(x.id)+'" placeholder="'+plain(x.cents)+'" value="'+esc(m.ch[x.id]||'')+'"></label>').join('')
+    +m.add.map(x=>'<div class="sim n" data-n="'+esc(x.id)+'"><input data-k="name" aria-label="Name der neuen Rate" placeholder="z. B. Autorate" maxlength="60" value="'+esc(x.name)+'"><input class="amt" data-k="v" aria-label="Betrag im Monat" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(x.v)+'"><button type="button" data-rm aria-label="Entfernen">×</button></div>').join('');
+  $('siminc').value=m.inc;$('siminc').placeholder=plain(sum(S.income))||'0,00';simOut();
+}
+function simOut(){
+  const m=sim(),i0=sum(S.income),f0=sum(S.fixed),i1=simVal(m.inc,i0),f1=sum(simNew()),a=i0-f0-S.budget,b=i1-f1-S.budget,d=b-a,all=who==='all',dirty=!!(m.add.length||m.inc||Object.values(m.ch).some(v=>v.trim()));
+  $('sim-l').textContent=(d?'Dann bleiben ':'Jetzt bleiben ')+(all?'euch':'dir')+' im Monat';$('sim-v').textContent=money(b);$('sim-v').classList.toggle('neg',b<0);
+  $('sim-d').textContent=d?money(Math.abs(d))+(d>0?' mehr':' weniger')+' als jetzt ('+money(a)+'). Im Jahr '+money(Math.abs(d)*12)+(d>0?' mehr.':' weniger.'):'';
+  $('sim-f').textContent=!i1?'Trag unten deine Einnahmen im Monat ein, damit die Zahl stimmt.':'Einnahmen '+money(i1)+', minus Fixkosten '+money(f1)+(S.budget?', minus Budget '+money(S.budget):'. Andere Ausgaben sind noch nicht abgezogen')+'.';
+  for(const e of $('simrows').querySelectorAll('[data-s]'))e.classList.toggle('ch',simVal(e.value,-1)>=0);
+  $('simreset').hidden=!dirty;$('simsave').hidden=$('simnote').hidden=all||f1===f0&&!m.add.some(x=>simVal(x.v,0)>0)&&!S.fixed.some(x=>simVal(m.ch[x.id],x.cents)!==x.cents);
 }
 function setTiles(){
   const all=who==='all',c=(a,x,y)=>a.length?(a.length===1?'1 '+x:a.length+' '+y):'Noch nichts eingetragen',cs=a=>a.length?c(a,'Eintrag','Einträge')+', '+money(sum(a)):c(a);
@@ -429,7 +464,7 @@ const seg=(c,v,all)=>v>0?'<i class="'+c+'" style="width:'+v/all*100+'%"></i>':''
 const part=(c,n,v,s='')=>'<div style="--c:'+c+'"><span>'+n+'</span><b class="num">'+esc(money(v))+'</b>'+(s?'<small>'+s+'</small>':'')+'</div>';
 function head(p,r){
   const T=today(),running=p.from<=T&&T<=p.to&&!r.closed,days=span(T,p.to)+1,wait=r.closed?0:sum(pending(p)),hasPlan=r.income||r.got||r.budget,all=who==='all',B=r.oneBudget?0:r.budget;
-  let l,v,s=r.n+(r.n===1?' Buchung':' Buchungen')+(r.closed?', abgeschlossen':'');
+  let l,v,s=r.n+(r.n===1?' Eintrag':' Einträge')+(r.closed?', abgeschlossen':'');
   if(!hasPlan){l='Ausgegeben';v=r.spent}
   else if(!running){v=left(r);l=v<0?'Im Minus':'Übrig geblieben'}
   else{v=all?both(()=>{const x=calc(p);return freeOf(x,x.closed?0:sum(pending(p)))}).reduce((t,x)=>t+x,0):freeOf(r,wait);l=v<0?(B?'Über dem Budget':'Im Minus'):'Noch frei';
@@ -615,10 +650,10 @@ function month(p,r){
   $('fixlist').innerHTML=r.closed?'<li class="mute">Der Monat ist abgeschlossen.</li>':fx.map(x=>'<li><span>'+esc(x.name||'Fixkosten')+'</span><span class="num">'+esc(money(x.cents))+'</span>'+(fd.has(x.id)?'<small>Abgebucht am '+fmt(fd.get(x.id),{day:'numeric',month:'long'})+'</small>':'')+'</li>').join('');
   /* Buchungen */
   $('filter').innerHTML=[['all','Alle'],['need','Notwendig'],['fun','Spaß']].map(([k,n])=>'<button data-f="'+k+'" aria-pressed="'+(k===filt)+'">'+n+'</button>').join('');
-  const s=$('search').value.trim().toLowerCase(),ls=es.filter(e=>(filt==='all'||typeOf(e)===filt)&&(!s||((e.n||'')+' '+e.c).toLowerCase().includes(s)));
+  const s=$('search').value.trim().toLowerCase(),ls=es.filter(e=>e.k!=='in'&&(filt==='all'||typeOf(e)===filt)&&(!s||((e.n||'')+' '+e.c).toLowerCase().includes(s)));
   let day='';
   $('list').innerHTML=ls.map(e=>{const hd=e.d!==day?'<li class="day">'+(e.d===today()?'Heute':fmt(e.d,{weekday:'long',day:'numeric',month:'long'}))+'</li>':'';day=e.d;const t=typeOf(e);
-    return hd+'<li><button class="it" style="--c:'+TC[t]+'" data-e="'+esc(e.id)+'"><span>'+esc(e.n||(t==='in'?'Einnahme':e.c))+'</span><span class="num">'+esc(t==='in'?signed(e.cents):money(e.cents))+'</span><small>'+by(e)+(t==='in'?'Einnahme':esc((e.n?e.c+', ':'')+TN[t]))+'</small></button></li>'}).join('')||'<li class="mute">'+(s||filt!=='all'?'Nichts gefunden.':'Noch keine Buchungen in diesem Monat.')+'</li>';
+    return hd+'<li><button class="it" style="--c:'+TC[t]+'" data-e="'+esc(e.id)+'"><span>'+esc(e.n||(t==='in'?'Einnahme':e.c))+'</span><span class="num">'+esc(t==='in'?signed(e.cents):money(e.cents))+'</span><small>'+by(e)+(t==='in'?'Einnahme':esc((e.n?e.c+', ':'')+TN[t]))+'</small></button></li>'}).join('')||'<li class="mute">'+(s||filt!=='all'?'Nichts gefunden.':'Noch keine Ausgaben in diesem Monat.')+'</li>';
   $('filter').hidden=$('search').hidden=es.length<8&&!s&&filt==='all';
 }
 /* Vorschlag für das Datum: derselbe Tag wie beim letzten Mal, höchstens heute */
@@ -648,10 +683,10 @@ function closing(p,r){
   $('balh').textContent=all?'Gemeinsame Bilanz':'Bilanz von '+G.names[who];
   const row=(n,a,b,good,cl='')=>{const d=b-a;return'<tr class="'+cl+'"><th>'+n+'</th><td class="num">'+esc(money(a))+'</td><td class="num">'+esc(money(b))+'</td><td class="num '+(d*good<0?'neg':'')+'">'+(d?esc(signed(d)):'0')+'</td></tr>'};
   $('bal').innerHTML=row('Einnahmen',r.income,r.got,1)+row('Fixkosten',r.fixed,r.fixed,-1)+row('Ausgaben',r.budget,r.spent,-1)+row('Übrig',planLeft,L,1,'sum');
-  const d=L-planLeft,wait=r.closed?[]:pending(p),us=all?'Euch':'Dir',you=all?'eurem':'deinem';
+  const d=L-planLeft,wait=r.closed?[]:pending(p),us=all?'Euch':'Dir';
   $('verdict').textContent=!r.income&&!r.fixed&&!r.budget?'Trag unter Einstellungen deine Einnahmen, Fixkosten und dein Budget ein, damit der Vergleich etwas aussagt.'
     :wait.length?'Noch nicht bestätigt und deshalb nicht mitgezählt: '+wait.map(i=>(i.name||'Einnahme')+' '+money(i.cents)).join(', ')+'.'
-    :d===0?'Genau wie in '+you+' Fixmonat.':us+' bleiben '+money(Math.abs(d))+(d>0?' mehr':' weniger')+' als in '+you+' Fixmonat.';
+    :d===0?'Genau wie geplant.':us+' bleiben '+money(Math.abs(d))+(d>0?' mehr':' weniger')+' als geplant.';
   const over=p.to<today();
   $('closebox').innerHTML=all?'<span>'+(r.closed?'Beide haben diesen Monat abgeschlossen.':['a','b'].map((w,i)=>esc(G.names[w])+': '+(r.rs[i].closed?'abgeschlossen':'noch offen')).join('. ')+'. Jede Person schließt ihren Monat selbst ab.')+'</span>':r.closed?'<span>Abgeschlossen am '+fmt(iso(new Date(r.at)),{day:'numeric',month:'long',year:'numeric'})+'. Die Zahlen sind eingefroren.</span><button data-a="open">Wieder öffnen</button>'
     :armed?'<span>'+(wait.length?'Es fehlen noch bestätigte Einnahmen. ':'')+(over?'Jetzt abschließen? Danach sind die Buchungen gesperrt.':'Der Monat läuft noch bis '+fmt(p.to,{day:'numeric',month:'long'})+'. Danach kannst du bis dahin nichts mehr buchen.')+'</span><span class="chips"><button class="main" data-a="yes">Ja, abschließen</button><button data-a="no">Abbrechen</button></span>'
@@ -681,7 +716,7 @@ function standards(){
 }
 const opts=c=>[...new Set([...S.cats,c].filter(Boolean))].map(o=>'<option'+(o===c?' selected':'')+'>'+esc(o)+'</option>').join('');
 function planLine(){const v=sum(S.income)-sum(S.fixed)-S.budget;
-  $('plan').innerHTML='<span>Bleibt im Fixmonat übrig</span><span class="num '+(v<0?'neg':'')+'">'+esc(money(v))+'</span>';
+  $('plan').innerHTML='<span>Bleibt nach Plan übrig</span><span class="num '+(v<0?'neg':'')+'">'+esc(money(v))+'</span>';
   $('pinfo').textContent='Aktueller Monat: '+pname(periodOf(today()))}
 let tt;
 function toast(msg,label,fn){
@@ -725,10 +760,10 @@ $('closebox').onclick=async ev=>{const a=ev.target.dataset.a,p=cur();if(!a)retur
   if(a==='open'&&await write('del','closings',calc(p).id))toast('Monat ist wieder offen');
   render()};
 
-/* Dialog: Buchung ändern oder feste Einnahme bestätigen */
+/* Dialog: Eintrag ändern oder feste Einnahme bestätigen */
 function openDlg(e,inc){
   editId=e?.id||null;incId=inc?.id||null;const fix=!!(inc||e.src),x=e||inc,p=cur(),T=today();
-  $('dt').textContent=inc?(inc.name||'Einnahme')+' bestätigen':fix?(e.n||'Einnahme')+' ändern':'Buchung ändern';
+  $('dt').textContent=inc?(inc.name||'Einnahme')+' bestätigen':fix?(e.n||'Einnahme')+' ändern':'Eintrag ändern';
   $('e-dl').textContent=fix||e?.k==='in'?'Gekommen am':'Datum';$('e-ok').textContent=inc?'Bestätigen':'Änderung speichern';
   $('e-amount').value=plain(x.cents);$('e-date').value=e?e.d:T>=p.from&&T<=p.to?T:'';$('e-name').value=(e?e.n:inc.name)||'';
   $('e-nl').hidden=$('e-more').hidden=fix;$('e-quick').hidden=fix||e.k==='in'||who==='all';$('e-del').hidden=!!inc;$('e-err').hidden=true;
@@ -807,6 +842,15 @@ V.addEventListener('click',ev=>{const a=ev.target.closest('[data-add]')?.dataset
   standards();saveS();if(a){const f=[...$('l-'+a).querySelectorAll('.row')].pop()?.querySelector('input');f?.focus();if(a==='cats')f?.select()}});
 V.addEventListener('focusout',()=>setTimeout(()=>{if(standardsStale&&isSet(tab())&&!V.contains(document.activeElement))render()},0));
 
+$('extra').onclick=()=>{typ='in';drawForm();$('more').open=true;location.hash='eintragen'};
+$('simbox').addEventListener('input',ev=>{const t=ev.target,m=sim(),n=t.closest('[data-n]');
+  if(t.id==='siminc')m.inc=t.value;else if(t.dataset.s)m.ch[t.dataset.s]=t.value;else if(n){const x=m.add.find(x=>x.id===n.dataset.n);if(x)x[t.dataset.k]=t.value}
+  simOut()});
+$('simadd').onclick=()=>{sim().add.push({id:uid(),name:'',v:''});simDraw();[...$('simrows').querySelectorAll('[data-k=name]')].pop().focus()};
+$('simrows').onclick=ev=>{const n=ev.target.closest('[data-rm]')?.closest('[data-n]');if(n){sim().add=sim().add.filter(x=>x.id!==n.dataset.n);simDraw()}};
+$('simreset').onclick=()=>{delete sims[who];simDraw()};
+$('simsave').onclick=async()=>{const w=who,old=structuredClone(S.fixed);S.fixed=simNew().filter(x=>x.cents>0||old.some(o=>o.id===x.id&&!o.cents));delete sims[w];standardsStale=true;
+  if(!await saveS())return;render();toast('In deine Fixkosten übernommen','Rückgängig',()=>{if(who!==w)setWho(w);S.fixed=old;standardsStale=true;saveS();render()})};
 addEventListener('hashchange',()=>{armed=false;standardsStale=true;document.activeElement?.blur?.();const t=tab();if(t==='start'&&jumped){jumped=false;view=null}render();scrollTo(0,0);(t==='eintragen'&&who!=='all'?$('amount'):$('ptitle')).focus({preventScroll:true})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 const hot=window.claude?.hot;
